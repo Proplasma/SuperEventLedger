@@ -1,0 +1,740 @@
+/**
+ * UI Controller for SuperEventLedger (DevMode Local).
+ */
+(function () {
+  const Store = window.LedgerStore;
+  const Logger = window.AppLogger;
+
+  let activeTab = 'quick-search';
+  let selectedCharId = null;
+
+  // Formatters
+  function formatVND(num) {
+    return (Number(num) || 0).toLocaleString('vi-VN') + ' ₫';
+  }
+
+  function escapeHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function showToast(msg, isError) {
+    const container = document.getElementById('toastContainer');
+    const el = document.createElement('div');
+    el.className = 'toast' + (isError ? ' toast-error' : '');
+    el.textContent = msg;
+    container.appendChild(el);
+    setTimeout(() => el.remove(), 3200);
+  }
+
+  // Safe wrapper for actions
+  function runAction(actionName, fn) {
+    try {
+      Logger.logBreadcrumb(actionName);
+      return fn();
+    } catch (err) {
+      Logger.captureError(actionName, err);
+      showToast('Lỗi: ' + err.message, true);
+    }
+  }
+
+  // Render KPIs
+  function renderKpis() {
+    const kpis = Store.getGlobalKpis();
+    document.getElementById('kpiMeToThey').textContent = formatVND(kpis.totalMe);
+    document.getElementById('kpiMeToTheyCount').textContent = `${kpis.countMe} lượt`;
+    document.getElementById('kpiTheyToMe').textContent = formatVND(kpis.totalThey);
+    document.getElementById('kpiTheyToMeCount').textContent = `${kpis.countThey} lượt`;
+
+    const netEl = document.getElementById('kpiNetDiff');
+    const netDescEl = document.getElementById('kpiNetDesc');
+    netEl.textContent = (kpis.netDiff > 0 ? '+' : '') + formatVND(kpis.netDiff);
+    netEl.className = 'kpi-value ' + (kpis.netDiff > 0 ? 'text-in' : kpis.netDiff < 0 ? 'text-out' : '');
+    netDescEl.textContent =
+      kpis.netDiff > 0
+        ? 'Họ đang đi bạn nhiều hơn'
+        : kpis.netDiff < 0
+        ? 'Bạn đang đi họ nhiều hơn'
+        : 'Hai chiều đang cân bằng';
+
+    document.getElementById('kpiTotalPeople').textContent = `${kpis.totalPeople} người`;
+    document.getElementById('kpiTotalTx').textContent = `${kpis.totalTx} giao dịch`;
+    document.getElementById('tabHistoryCount').textContent = kpis.totalTx;
+    document.getElementById('tabCharCount').textContent = kpis.totalPeople;
+  }
+
+  // Tab 1: Quick Search
+  function renderQuickSearch() {
+    const query = Store.removeVietnameseTones(document.getElementById('quickSearchInput').value);
+    const clearBtn = document.getElementById('btnClearQuickSearch');
+    clearBtn.classList.toggle('hidden', !query);
+
+    const chars = Store.getComputedCharacters();
+    const matched = query
+      ? chars.filter((c) => {
+          const hay = Store.removeVietnameseTones(`${c.name} ${c.relation} ${c.alias}`);
+          return hay.includes(query);
+        })
+      : chars.slice().sort((a, b) => (b.lastDate || '').localeCompare(a.lastDate || '')).slice(0, 12);
+
+    const chipContainer = document.getElementById('quickSearchSuggestions');
+    if (matched.length === 0) {
+      chipContainer.innerHTML = '<span class="hint-text">Không tìm thấy nhân vật nào khớp từ khóa.</span>';
+    } else {
+      chipContainer.innerHTML = matched
+        .map((c) => {
+          const aliasText = c.alias ? ` (${escapeHtml(c.alias)})` : '';
+          const isActive = c.id === selectedCharId ? ' active' : '';
+          return `<button type="button" class="person-chip${isActive}" data-char-id="${escapeHtml(c.id)}">
+            <strong>${escapeHtml(c.name)}</strong> · ${escapeHtml(c.relation)}${aliasText}
+          </button>`;
+        })
+        .join('');
+    }
+
+    // Auto-select if exact 1 match during search
+    if (query && matched.length === 1) {
+      selectedCharId = matched[0].id;
+    }
+
+    renderQuickResultCard();
+  }
+
+  function renderQuickResultCard() {
+    const container = document.getElementById('quickSearchResult');
+    if (!selectedCharId) {
+      container.innerHTML = `
+        <div class="empty-state card">
+          <p>Chọn hoặc gõ tên một người ở trên để xem <strong>Tổng kết 2 chiều</strong>, <strong>Gợi ý mức đi lại</strong> và <strong>Lịch sử qua lại</strong>.</p>
+        </div>`;
+      return;
+    }
+
+    const inflationPct = Number(document.getElementById('inflationInput').value) || 0;
+    const detail = Store.getPersonDetail(selectedCharId, inflationPct);
+    if (!detail) {
+      selectedCharId = null;
+      renderQuickResultCard();
+      return;
+    }
+
+    const { character: c, transactions: txs, lastTheyToMe, suggestedMin } = detail;
+    const diffStatus =
+      c.diff > 0
+        ? `<span class="pill pill-warn">Cần đi lại (+${formatVND(c.diff)})</span>`
+        : c.diff < 0
+        ? `<span class="pill pill-out">Mình đi nhiều hơn (${formatVND(Math.abs(c.diff))})</span>`
+        : `<span class="pill pill-neutral">Cân bằng</span>`;
+
+    const suggestionHtml = lastTheyToMe
+      ? `
+        <div class="suggestion-banner">
+          <div>
+            <div style="font-size:13px;font-weight:700;color:var(--suggestion-title);">💡 GỢI Ý MỨC ĐI LẠI CHO PHẢI PHÉP</div>
+            <div style="font-size:13px;margin-top:4px;">
+              Lần gần nhất họ đi bạn: <strong>${formatVND(lastTheyToMe.amount)}</strong>
+              (${escapeHtml(lastTheyToMe.eventType)} · ${escapeHtml(lastTheyToMe.date)})
+              ${inflationPct !== 0 ? ` · Điều chỉnh trượt giá <strong>${inflationPct > 0 ? '+' : ''}${inflationPct}%</strong>` : ''}
+            </div>
+            ${c.diff > 0 ? `<div style="font-size:12px;color:var(--warn-color);margin-top:4px;">⚠ Tổng họ đang đi bạn nhiều hơn ${formatVND(c.diff)} — bạn có thể cân nhắc đi nhỉnh hơn mức tối thiểu.</div>` : ''}
+          </div>
+          <div class="text-right">
+            <div style="font-size:12px;color:var(--text-muted);">Mức tối thiểu đề xuất</div>
+            <div class="suggestion-amount">${formatVND(suggestedMin)}</div>
+          </div>
+        </div>`
+      : `
+        <div class="suggestion-banner">
+          <div>
+            <div style="font-size:13px;font-weight:700;color:var(--suggestion-title);">💡 GỢI Ý MỨC ĐI LẠI</div>
+            <div style="font-size:13px;margin-top:4px;">Chưa có lịch sử họ đi bạn — bạn hãy cân nhắc mức phổ thông theo nhóm quan hệ <strong>${escapeHtml(c.relation)}</strong>.</div>
+          </div>
+        </div>`;
+
+    const rowsHtml =
+      txs.length === 0
+        ? `<tr><td colspan="7" class="text-center">Chưa có giao dịch nào.</td></tr>`
+        : txs
+            .map((t) => {
+              const dirBadge =
+                t.direction === 'ME_TO_THEY'
+                  ? '<span class="pill pill-out">Tôi đi họ</span>'
+                  : '<span class="pill pill-in">Họ đi tôi</span>';
+              const giftText = t.giftType === 'Hiện vật' && t.giftDesc ? ` (${escapeHtml(t.giftDesc)})` : '';
+              return `
+                <tr>
+                  <td>${escapeHtml(t.date)}</td>
+                  <td>${dirBadge}</td>
+                  <td>${escapeHtml(t.eventType)}</td>
+                  <td>${escapeHtml(t.giftType)}${giftText}</td>
+                  <td class="text-right"><strong>${formatVND(t.amount)}</strong></td>
+                  <td>${escapeHtml(t.note)}</td>
+                  <td class="text-center">
+                    <button class="btn-icon" data-edit-tx="${escapeHtml(t.txId)}" title="Sửa">✏️</button>
+                  </td>
+                </tr>`;
+            })
+            .join('');
+
+    container.innerHTML = `
+      <div class="card">
+        <div class="profile-header">
+          <div>
+            <h2 class="profile-title">${escapeHtml(c.name)}</h2>
+            <div class="profile-meta">
+              <span class="pill pill-rel">${escapeHtml(c.relation)}</span>
+              ${c.alias ? `<span class="pill pill-alias">${escapeHtml(c.alias)}</span>` : ''}
+              ${diffStatus}
+            </div>
+          </div>
+          <button class="btn btn-primary btn-sm" id="btnQuickAddForPerson">＋ Ghi nhận thêm cho ${escapeHtml(c.name)}</button>
+        </div>
+
+        <div class="summary-3col">
+          <div class="mini-stat">
+            <div class="mini-stat-label">Tổng Tôi đi họ (${c.countMeToThey} lần)</div>
+            <div class="mini-stat-val text-out">${formatVND(c.totalMeToThey)}</div>
+          </div>
+          <div class="mini-stat">
+            <div class="mini-stat-label">Tổng Họ đi tôi (${c.countTheyToMe} lần)</div>
+            <div class="mini-stat-val text-in">${formatVND(c.totalTheyToMe)}</div>
+          </div>
+          <div class="mini-stat">
+            <div class="mini-stat-label">Chênh lệch (Họ đi - Tôi đi)</div>
+            <div class="mini-stat-val">${c.diff > 0 ? '+' : ''}${formatVND(c.diff)}</div>
+          </div>
+        </div>
+
+        ${suggestionHtml}
+
+        <h3 style="font-size:15px;margin:16px 0 8px;">Lịch sử qua lại (${txs.length} lần)</h3>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Ngày</th>
+                <th>Chiều</th>
+                <th>Dịp</th>
+                <th>Hình thức</th>
+                <th class="text-right">Giá trị</th>
+                <th>Ghi chú</th>
+                <th class="text-center">Sửa</th>
+              </tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+        </div>
+      </div>`;
+
+    document.getElementById('btnQuickAddForPerson').addEventListener('click', () => {
+      openTxModal({ name: c.name, relation: c.relation, alias: c.alias });
+    });
+  }
+
+  // Tab 2: History
+  function renderHistory() {
+    const q = Store.removeVietnameseTones(document.getElementById('historySearch').value);
+    const dir = document.getElementById('historyFilterDir').value;
+    const ev = document.getElementById('historyFilterEvent').value;
+    const type = document.getElementById('historyFilterType').value;
+
+    const rows = Store.getHistory().filter((h) => {
+      if (dir !== 'ALL' && h.direction !== dir) return false;
+      if (ev !== 'ALL' && h.eventType !== ev) return false;
+      if (type !== 'ALL' && h.giftType !== type) return false;
+      if (q) {
+        const hay = Store.removeVietnameseTones(`${h.txId} ${h.name} ${h.relation} ${h.alias} ${h.eventType} ${h.giftDesc} ${h.note}`);
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    const tbody = document.getElementById('historyTableBody');
+    if (rows.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="10" class="text-center">Không có giao dịch nào phù hợp.</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = rows
+      .map((h) => {
+        const dirBadge =
+          h.direction === 'ME_TO_THEY'
+            ? '<span class="pill pill-out">Tôi đi họ</span>'
+            : '<span class="pill pill-in">Họ đi tôi</span>';
+        const giftLabel = h.giftType === 'Hiện vật' && h.giftDesc ? `${escapeHtml(h.giftType)} (${escapeHtml(h.giftDesc)})` : escapeHtml(h.giftType);
+        const aliasSub = h.alias ? `<br><span class="hint-text">${escapeHtml(h.alias)}</span>` : '';
+        return `
+          <tr>
+            <td><code>${escapeHtml(h.txId)}</code></td>
+            <td>${escapeHtml(h.date)}</td>
+            <td><strong>${escapeHtml(h.name)}</strong>${aliasSub}</td>
+            <td>${escapeHtml(h.relation)}</td>
+            <td>${dirBadge}</td>
+            <td>${escapeHtml(h.eventType)}</td>
+            <td>${giftLabel}</td>
+            <td class="text-right"><strong>${formatVND(h.amount)}</strong></td>
+            <td>${escapeHtml(h.note)}</td>
+            <td class="text-center">
+              <button class="btn-icon" data-edit-tx="${escapeHtml(h.txId)}" title="Sửa">✏️</button>
+              <button class="btn-icon" data-del-tx="${escapeHtml(h.txId)}" title="Xóa">🗑</button>
+            </td>
+          </tr>`;
+      })
+      .join('');
+  }
+
+  // Tab 3: Characters
+  function renderCharacters() {
+    const chars = Store.getComputedCharacters();
+
+    // Refresh relation filter options
+    const relSelect = document.getElementById('charFilterRelation');
+    const currentRel = relSelect.value;
+    const relations = Array.from(new Set(chars.map((c) => c.relation))).sort();
+    relSelect.innerHTML =
+      '<option value="ALL">Tất cả quan hệ</option>' +
+      relations.map((r) => `<option value="${escapeHtml(r)}">${escapeHtml(r)}</option>`).join('');
+    if (relations.includes(currentRel)) relSelect.value = currentRel;
+
+    const q = Store.removeVietnameseTones(document.getElementById('charSearch').value);
+    const sortBy = document.getElementById('charSortBy').value;
+
+    const filtered = chars
+      .filter((c) => {
+        if (relSelect.value !== 'ALL' && c.relation !== relSelect.value) return false;
+        if (q) {
+          const hay = Store.removeVietnameseTones(`${c.id} ${c.name} ${c.relation} ${c.alias}`);
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      })
+      .sort((a, b) => {
+        if (sortBy === 'diff_desc') return b.diff - a.diff;
+        if (sortBy === 'diff_asc') return a.diff - b.diff;
+        if (sortBy === 'name_asc') return a.name.localeCompare(b.name, 'vi');
+        return (b.lastDate || '').localeCompare(a.lastDate || '');
+      });
+
+    const tbody = document.getElementById('charactersTableBody');
+    if (filtered.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="10" class="text-center">Chưa có nhân vật nào.</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = filtered
+      .map((c) => {
+        const statusBadge =
+          c.diff > 0
+            ? `<span class="pill pill-warn">Cần đi lại (+${formatVND(c.diff)})</span>`
+            : c.diff < 0
+            ? `<span class="pill pill-out">Đi nhiều hơn</span>`
+            : `<span class="pill pill-neutral">Cân bằng</span>`;
+        return `
+          <tr class="clickable-row" data-jump-char="${escapeHtml(c.id)}">
+            <td><code>${escapeHtml(c.id)}</code></td>
+            <td><strong>${escapeHtml(c.name)}</strong></td>
+            <td>${escapeHtml(c.relation)}</td>
+            <td>${escapeHtml(c.alias || '—')}</td>
+            <td class="text-right text-out">${formatVND(c.totalMeToThey)}</td>
+            <td class="text-right text-in">${formatVND(c.totalTheyToMe)}</td>
+            <td class="text-right"><strong>${c.diff > 0 ? '+' : ''}${formatVND(c.diff)}</strong></td>
+            <td>${statusBadge}</td>
+            <td class="text-center">${c.txCount}</td>
+            <td class="text-center">
+              <button class="btn-icon" data-edit-char="${escapeHtml(c.id)}" title="Sửa nhân vật">✏️</button>
+              <button class="btn-icon" data-del-char="${escapeHtml(c.id)}" title="Xóa nhân vật">🗑</button>
+            </td>
+          </tr>`;
+      })
+      .join('');
+  }
+
+  function renderAll() {
+    renderKpis();
+    renderQuickSearch();
+    renderHistory();
+    renderCharacters();
+    refreshDatalistNames();
+  }
+
+  function refreshDatalistNames() {
+    const names = Array.from(new Set(Store.getComputedCharacters().map((c) => c.name)));
+    document.getElementById('existingNamesList').innerHTML = names
+      .map((n) => `<option value="${escapeHtml(n)}"></option>`)
+      .join('');
+  }
+
+  function switchTab(tabName) {
+    activeTab = tabName;
+    document.querySelectorAll('.tab-btn').forEach((btn) => {
+      const isMatch = btn.dataset.tab === tabName;
+      btn.classList.toggle('active', isMatch);
+      btn.setAttribute('aria-selected', String(isMatch));
+    });
+    document.querySelectorAll('.tab-panel').forEach((panel) => {
+      panel.classList.toggle('active', panel.id === 'tab-' + tabName);
+    });
+  }
+
+  // Modals
+  function openTxModal(prefill) {
+    const modal = document.getElementById('txModal');
+    const titleEl = document.getElementById('txModalTitle');
+    const form = document.getElementById('txForm');
+    form.reset();
+
+    const today = new Date().toISOString().slice(0, 10);
+    document.getElementById('txDateInput').value = today;
+    document.getElementById('txIdInput').value = '';
+    document.getElementById('giftDescGroup').classList.add('hidden');
+
+    if (prefill && prefill.txId) {
+      titleEl.textContent = 'Chỉnh sửa Giao dịch ' + prefill.txId;
+      document.getElementById('txIdInput').value = prefill.txId;
+      document.getElementById('txNameInput').value = prefill.name;
+      document.getElementById('txRelationInput').value = prefill.relation;
+      document.getElementById('txAliasInput').value = prefill.alias || '';
+      form.querySelector(`input[name="txDirection"][value="${prefill.direction}"]`).checked = true;
+      document.getElementById('txDateInput').value = prefill.date;
+      document.getElementById('txEventInput').value = prefill.eventType;
+      document.getElementById('txTypeInput').value = prefill.giftType;
+      document.getElementById('txGiftDescInput').value = prefill.giftDesc || '';
+      document.getElementById('txAmountInput').value = prefill.amount;
+      document.getElementById('txNoteInput').value = prefill.note || '';
+      document.getElementById('giftDescGroup').classList.toggle('hidden', prefill.giftType !== 'Hiện vật');
+    } else {
+      titleEl.textContent = 'Ghi nhận Giao dịch Mới';
+      if (prefill) {
+        document.getElementById('txNameInput').value = prefill.name || '';
+        document.getElementById('txRelationInput').value = prefill.relation || '';
+        document.getElementById('txAliasInput').value = prefill.alias || '';
+      }
+    }
+    modal.classList.remove('hidden');
+  }
+
+  function closeTxModal() {
+    document.getElementById('txModal').classList.add('hidden');
+  }
+
+  function openCharModal(charId) {
+    const char = Store.getComputedCharacters().find((c) => c.id === charId);
+    if (!char) return;
+    document.getElementById('editCharId').value = char.id;
+    document.getElementById('editCharName').value = char.name;
+    document.getElementById('editCharRelation').value = char.relation;
+    document.getElementById('editCharAlias').value = char.alias || '';
+    document.getElementById('charModal').classList.remove('hidden');
+  }
+
+  function renderDebugModal(snapshot) {
+    const badge = document.getElementById('errorCountBadge');
+    badge.textContent = snapshot.errors.length;
+    badge.classList.toggle('hidden', snapshot.errors.length === 0);
+
+    document.getElementById('debugErrorCount').textContent = snapshot.errors.length;
+    document.getElementById('debugErrorList').textContent =
+      snapshot.errors.length === 0
+        ? 'Không có lỗi nào được ghi nhận.'
+        : snapshot.errors
+            .map((e, i) => `#${i + 1} [${e.time}] (${e.context})\n${e.message}\n${e.stack}`)
+            .join('\n\n---\n\n');
+
+    document.getElementById('debugBreadcrumbList').textContent =
+      snapshot.breadcrumbs.length === 0
+        ? 'Chưa có thao tác nào.'
+        : snapshot.breadcrumbs
+            .map((b) => `[${b.time}] ${b.action}${b.detail ? ' ' + JSON.stringify(b.detail) : ''}`)
+            .join('\n');
+  }
+
+  // Theme (Default: dark to protect eyes)
+  const THEME_KEY = 'superEventLedger_theme_v1';
+
+  function applyTheme(theme) {
+    const isDark = theme === 'dark';
+    document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+    const btn = document.getElementById('btnToggleTheme');
+    if (btn) btn.textContent = isDark ? '☀️ Sáng' : '🌙 Tối';
+    localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
+  }
+
+  // Event bindings
+  function init() {
+    applyTheme(localStorage.getItem(THEME_KEY) || 'dark');
+    document.getElementById('btnToggleTheme').addEventListener('click', () => {
+      const current = document.documentElement.getAttribute('data-theme') || 'dark';
+      applyTheme(current === 'dark' ? 'light' : 'dark');
+    });
+
+    document.getElementById('inflationInput').value = Store.getSettings().inflationPct;
+
+    Logger.subscribe(renderDebugModal);
+    renderDebugModal(Logger.getSnapshot());
+    renderAll();
+
+    // Tabs
+    document.querySelectorAll('.tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        runAction('switchTab:' + btn.dataset.tab, () => switchTab(btn.dataset.tab));
+      });
+    });
+
+    // Quick search
+    document.getElementById('quickSearchInput').addEventListener('input', () => renderQuickSearch());
+    document.getElementById('btnClearQuickSearch').addEventListener('click', () => {
+      document.getElementById('quickSearchInput').value = '';
+      renderQuickSearch();
+    });
+    document.getElementById('inflationInput').addEventListener('change', (e) => {
+      runAction('changeInflation', () => {
+        Store.setInflationPct(e.target.value);
+        renderQuickResultCard();
+      });
+    });
+    document.getElementById('quickSearchSuggestions').addEventListener('click', (e) => {
+      const chip = e.target.closest('.person-chip');
+      if (!chip) return;
+      runAction('selectQuickPerson:' + chip.dataset.charId, () => {
+        selectedCharId = chip.dataset.charId;
+        renderQuickSearch();
+      });
+    });
+
+    // History filters
+    ['historySearch', 'historyFilterDir', 'historyFilterEvent', 'historyFilterType'].forEach((id) => {
+      document.getElementById(id).addEventListener('input', renderHistory);
+      document.getElementById(id).addEventListener('change', renderHistory);
+    });
+
+    // Characters filters
+    ['charSearch', 'charFilterRelation', 'charSortBy'].forEach((id) => {
+      document.getElementById(id).addEventListener('input', renderCharacters);
+      document.getElementById(id).addEventListener('change', renderCharacters);
+    });
+
+    // Table delegated actions
+    document.addEventListener('click', (e) => {
+      const editTxBtn = e.target.closest('[data-edit-tx]');
+      if (editTxBtn) {
+        e.stopPropagation();
+        const tx = Store.getHistory().find((h) => h.txId === editTxBtn.dataset.editTx);
+        if (tx) openTxModal(tx);
+        return;
+      }
+
+      const delTxBtn = e.target.closest('[data-del-tx]');
+      if (delTxBtn) {
+        e.stopPropagation();
+        if (confirm(`Xóa giao dịch ${delTxBtn.dataset.delTx}?`)) {
+          runAction('deleteTx:' + delTxBtn.dataset.delTx, () => {
+            Store.deleteTransaction(delTxBtn.dataset.delTx);
+            renderAll();
+            showToast('Đã xóa giao dịch.');
+          });
+        }
+        return;
+      }
+
+      const editCharBtn = e.target.closest('[data-edit-char]');
+      if (editCharBtn) {
+        e.stopPropagation();
+        openCharModal(editCharBtn.dataset.editChar);
+        return;
+      }
+
+      const delCharBtn = e.target.closest('[data-del-char]');
+      if (delCharBtn) {
+        e.stopPropagation();
+        if (confirm('Xóa nhân vật này khỏi danh bạ?')) {
+          runAction('deleteChar:' + delCharBtn.dataset.delChar, () => {
+            Store.deleteCharacter(delCharBtn.dataset.delChar);
+            if (selectedCharId === delCharBtn.dataset.delChar) selectedCharId = null;
+            renderAll();
+            showToast('Đã xóa nhân vật.');
+          });
+        }
+        return;
+      }
+
+      const jumpRow = e.target.closest('[data-jump-char]');
+      if (jumpRow && activeTab === 'characters') {
+        selectedCharId = jumpRow.dataset.jumpChar;
+        switchTab('quick-search');
+        renderQuickSearch();
+      }
+    });
+
+    // Add Transaction Modal
+    document.getElementById('btnAddTx').addEventListener('click', () => openTxModal());
+    document.getElementById('btnAddTxFromHistory').addEventListener('click', () => openTxModal());
+    document.getElementById('btnCloseTxModal').addEventListener('click', closeTxModal);
+    document.getElementById('btnCancelTxModal').addEventListener('click', closeTxModal);
+
+    // Auto-fill relation/alias if typing an existing unique name
+    document.getElementById('txNameInput').addEventListener('change', (e) => {
+      const val = Store.removeVietnameseTones(e.target.value);
+      const matches = Store.getComputedCharacters().filter(
+        (c) => Store.removeVietnameseTones(c.name) === val
+      );
+      if (matches.length === 1) {
+        document.getElementById('txRelationInput').value = matches[0].relation;
+        document.getElementById('txAliasInput').value = matches[0].alias || '';
+      }
+    });
+
+    document.getElementById('txTypeInput').addEventListener('change', (e) => {
+      document.getElementById('giftDescGroup').classList.toggle('hidden', e.target.value !== 'Hiện vật');
+    });
+
+    document.querySelectorAll('.chip-amount').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.getElementById('txAmountInput').value = btn.dataset.val;
+      });
+    });
+
+    document.getElementById('txForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      runAction('saveTransaction', () => {
+        const form = e.target;
+        const direction = form.querySelector('input[name="txDirection"]:checked').value;
+        const saved = Store.addOrUpdateTransaction({
+          txId: document.getElementById('txIdInput').value || null,
+          name: document.getElementById('txNameInput').value,
+          relation: document.getElementById('txRelationInput').value,
+          alias: document.getElementById('txAliasInput').value,
+          direction,
+          date: document.getElementById('txDateInput').value,
+          eventType: document.getElementById('txEventInput').value,
+          giftType: document.getElementById('txTypeInput').value,
+          giftDesc: document.getElementById('txGiftDescInput').value,
+          amount: document.getElementById('txAmountInput').value,
+          note: document.getElementById('txNoteInput').value
+        });
+        selectedCharId = saved.characterId;
+        closeTxModal();
+        renderAll();
+        showToast('Đã lưu giao dịch ' + saved.txId);
+      });
+    });
+
+    // Edit Character Modal
+    document.getElementById('btnCloseCharModal').addEventListener('click', () => {
+      document.getElementById('charModal').classList.add('hidden');
+    });
+    document.getElementById('btnCancelCharModal').addEventListener('click', () => {
+      document.getElementById('charModal').classList.add('hidden');
+    });
+    document.getElementById('charForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      runAction('updateCharacter', () => {
+        Store.updateCharacter(
+          document.getElementById('editCharId').value,
+          document.getElementById('editCharName').value,
+          document.getElementById('editCharRelation').value,
+          document.getElementById('editCharAlias').value
+        );
+        document.getElementById('charModal').classList.add('hidden');
+        renderAll();
+        showToast('Đã cập nhật thông tin nhân vật.');
+      });
+    });
+
+    // Data Dropdown
+    const dropdownMenu = document.getElementById('dataMenuDropdown');
+    document.getElementById('btnDataMenu').addEventListener('click', (e) => {
+      e.stopPropagation();
+      dropdownMenu.classList.toggle('hidden');
+    });
+    document.addEventListener('click', () => dropdownMenu.classList.add('hidden'));
+
+    document.getElementById('btnExportJson').addEventListener('click', () => {
+      runAction('exportJson', () => {
+        const blob = new Blob([Store.exportJson()], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `SuperEventLedger-backup-${new Date().toISOString().slice(0, 10)}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('Đã xuất file JSON.');
+      });
+    });
+
+    document.getElementById('btnImportJson').addEventListener('click', () => {
+      document.getElementById('fileImportInput').click();
+    });
+    document.getElementById('fileImportInput').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        runAction('importJson', () => {
+          Store.importJson(reader.result);
+          selectedCharId = null;
+          renderAll();
+          showToast('Đã nhập dữ liệu JSON thành công.');
+        });
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+
+    document.getElementById('btnSeedData').addEventListener('click', () => {
+      if (confirm('Nạp lại dữ liệu mẫu sẽ thay thế dữ liệu hiện tại. Tiếp tục?')) {
+        runAction('resetSeed', () => {
+          Store.resetSeed();
+          selectedCharId = null;
+          renderAll();
+          showToast('Đã nạp lại dữ liệu mẫu.');
+        });
+      }
+    });
+
+    document.getElementById('btnClearData').addEventListener('click', () => {
+      if (confirm('Xóa toàn bộ dữ liệu hiện tại? Hành động này không thể hoàn tác.')) {
+        runAction('clearAllData', () => {
+          Store.clearAllData();
+          selectedCharId = null;
+          renderAll();
+          showToast('Đã xóa toàn bộ dữ liệu.');
+        });
+      }
+    });
+
+    // Debug Modal
+    document.getElementById('btnOpenDebug').addEventListener('click', () => {
+      renderDebugModal(Logger.getSnapshot());
+      document.getElementById('debugModal').classList.remove('hidden');
+    });
+    document.getElementById('btnCloseDebugModal').addEventListener('click', () => {
+      document.getElementById('debugModal').classList.add('hidden');
+    });
+    document.getElementById('btnClearDebugLog').addEventListener('click', () => {
+      Logger.clearAll();
+      showToast('Đã xóa log lỗi.');
+    });
+    document.getElementById('btnSimulateError').addEventListener('click', () => {
+      try {
+        throw new Error('Lỗi thử nghiệm từ Debug Panel');
+      } catch (err) {
+        Logger.captureError('debug.simulateError', err, { test: true });
+        showToast('Đã ghi nhận 1 lỗi thử nghiệm.', true);
+      }
+    });
+    document.getElementById('btnCopyDebugReport').addEventListener('click', async () => {
+      const report = Logger.buildMarkdownReport(Store.getGlobalKpis());
+      try {
+        await navigator.clipboard.writeText(report);
+        showToast('Đã copy Debug Report vào clipboard!');
+      } catch (_) {
+        prompt('Copy báo cáo lỗi bên dưới:', report);
+      }
+    });
+  }
+
+  document.addEventListener('DOMContentLoaded', init);
+})();
