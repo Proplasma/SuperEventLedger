@@ -2,6 +2,11 @@
 
 Tất cả các thay đổi đáng chú ý của dự án **SuperEventLedger** được ghi nhận tại đây.
 
+## [0.5.8] - 2026-12-18
+### Added
+- Bổ sung 2 cột đối soát **Tiếp nhận** (`☑ Đã ghi` / `☐ Chưa ghi`, tick tay được) và **Kiểm tiền** (`Đã kiểm` / `Chờ kiểm`) trong bảng `reception.html`.
+- Tự động đối chiếu và ghép cặp bản ghi khi kiểm tiền nếu trùng tên với người đã ghi ở bàn tiếp nhận trước đó.
+
 ## [0.5.7] - 2026-12-18
 ### Changed
 - Tối ưu lại toàn bộ bố cục `DevMode-SimulationLocal/reception.html` vừa khít **1 màn hình duy nhất (`100vh`)** không cần cuộn trang khi nhập liệu:

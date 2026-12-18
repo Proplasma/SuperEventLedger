@@ -281,6 +281,8 @@
                 <th>Mốc Video / Giờ</th>
                 <th>Khách</th>
                 <th>Quan hệ</th>
+                <th class="text-center">Tiếp nhận</th>
+                <th class="text-center">Kiểm tiền</th>
                 <th class="text-right">Số tiền</th>
                 <th>Ảnh</th>
                 <th class="text-center">Xóa</th>
@@ -672,6 +674,48 @@
         }
       });
 
+      async function upsertMoneyCheckEntry({ name, relation, alias, amount, eventType, note, cap }) {
+        const all = await getAllItems();
+        let target = null;
+        if (editingPendingId) {
+          target = all.find((x) => x.id === editingPendingId) || null;
+          editingPendingId = null;
+        } else {
+          // Auto-match a pending check-in row with the same name (diacritic-insensitive)
+          const qName = window.LedgerStore.removeVietnameseTones(name);
+          target = all.find((x) => x.pendingAmount && window.LedgerStore.removeVietnameseTones(x.name) === qName) || null;
+        }
+
+        if (target) {
+          await putItem({
+            ...target,
+            name,
+            relation: target.relation || relation,
+            alias: alias || target.alias || '',
+            amount,
+            checkedIn: true,
+            pendingAmount: false,
+            eventType,
+            note: note || target.note || '',
+            ...cap
+          });
+          return { matchedCheckin: true };
+        }
+
+        await addItem({
+          name,
+          relation,
+          alias,
+          amount,
+          checkedIn: false,
+          pendingAmount: false,
+          eventType,
+          note,
+          ...cap
+        });
+        return { matchedCheckin: false };
+      }
+
       async function submitStepForm() {
         const nameRaw = document.getElementById('stepName').value.trim();
         const amtRaw = document.getElementById('stepAmount').value.trim();
@@ -698,42 +742,22 @@
           alias = parts.slice(1).join(' - ').trim();
         }
         const cap = captureWithTimeMark(`${name} · ${(amount / 1000)}k`);
-        if (editingPendingId) {
-          const all = await getAllItems();
-          const old = all.find((x) => x.id === editingPendingId);
-          if (old) {
-            await putItem({
-              ...old,
-              name,
-              relation,
-              alias,
-              amount,
-              pendingAmount: false,
-              eventType: document.getElementById('speedEventType').value,
-              note: noteRaw,
-              ...cap
-            });
-            editingPendingId = null;
-          }
-        } else {
-          await addItem({
-            name,
-            relation,
-            alias,
-            amount,
-            pendingAmount: false,
-            eventType: document.getElementById('speedEventType').value,
-            note: noteRaw,
-            ...cap
-          });
-        }
+        const res = await upsertMoneyCheckEntry({
+          name,
+          relation,
+          alias,
+          amount,
+          eventType: document.getElementById('speedEventType').value,
+          note: noteRaw,
+          cap
+        });
         document.getElementById('stepName').value = '';
         document.getElementById('stepAmount').value = '';
         document.getElementById('stepNote').value = '';
         updateStepPreview();
         document.getElementById('stepName').focus();
         await render();
-        toast(`Đã lưu: ${name} (${amount.toLocaleString('vi-VN')}đ)${cap.videoOffsetLabel ? ' · Video ' + cap.videoOffsetLabel : ''}`);
+        toast(`Đã lưu: ${name} (${amount.toLocaleString('vi-VN')}đ)${res.matchedCheckin ? ' · Khớp tiếp nhận' : ''}${cap.videoOffsetLabel ? ' · Video ' + cap.videoOffsetLabel : ''}`);
       }
 
       document.getElementById('subPillStep').addEventListener('click', function () {
@@ -828,6 +852,14 @@
         toast(`Đang nhập tiền cho: ${item.name}`);
       };
 
+      window.toggleCheckedIn = async function (id) {
+        const list = await getAllItems();
+        const item = list.find((x) => x.id === id);
+        if (!item) return;
+        await putItem({ ...item, checkedIn: !item.checkedIn });
+        await render();
+      };
+
       async function render() {
         const allList = await getAllItems();
         const filterVal = document.getElementById('recFilterStatus').value;
@@ -849,7 +881,7 @@
 
         const tbody = document.getElementById('recTableBody');
         if (list.length === 0) {
-          tbody.innerHTML = '<tr><td colspan="7" class="text-center">Chưa có phong bì nào phù hợp.</td></tr>';
+          tbody.innerHTML = '<tr><td colspan="9" class="text-center">Chưa có phong bì nào phù hợp.</td></tr>';
           return;
         }
         tbody.innerHTML = list
@@ -862,8 +894,16 @@
             const imgHtml = item.photoDataUrl
               ? `<img src="${item.photoDataUrl}" class="thumb-img" onclick="viewPhoto('${item.photoDataUrl}')" title="Bấm xem ảnh to" />`
               : '<span class="hint-text">—</span>';
+            const isCheckedIn = item.checkedIn !== undefined ? Boolean(item.checkedIn) : Boolean(item.pendingAmount);
+            const checkinCell = `<label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;font-size:11.5px;">
+              <input type="checkbox" ${isCheckedIn ? 'checked' : ''} onchange="toggleCheckedIn(${item.id})" />
+              <span class="${isCheckedIn ? 'text-in' : 'hint-text'}">${isCheckedIn ? 'Đã ghi' : 'Chưa ghi'}</span>
+            </label>`;
+            const moneyStatusCell = item.pendingAmount
+              ? `<span class="pill pill-warn">Chờ kiểm</span>`
+              : `<span class="pill pill-in">Đã kiểm</span>`;
             const amtCell = item.pendingAmount
-              ? `<div class="amt-pending-wrap"><span class="pill pill-warn">Chờ kiểm</span><button type="button" class="video-seek-btn" onclick="fillAmountForPending(${item.id})">+ Nhập tiền</button></div>`
+              ? `<button type="button" class="video-seek-btn" onclick="fillAmountForPending(${item.id})">+ Nhập tiền</button>`
               : `<strong>${Number(item.amount).toLocaleString('vi-VN')} ₫</strong>`;
             return `
               <tr>
@@ -871,6 +911,8 @@
                 <td>${vidBtn}</td>
                 <td class="wrap-cell"><strong>${item.name}</strong>${item.alias ? ` (${item.alias})` : ''}${item.note ? `<br><span class="hint-text">${item.note}</span>` : ''}</td>
                 <td>${item.relation}</td>
+                <td class="text-center">${checkinCell}</td>
+                <td class="text-center">${moneyStatusCell}</td>
                 <td class="text-right num">${amtCell}</td>
                 <td>${imgHtml}</td>
                 <td class="text-center"><button class="btn-icon" data-del-id="${item.id}">✕</button></td>
@@ -886,11 +928,11 @@
         try {
           const parsed = parseSpeedLine(document.getElementById('speedLineInput').value);
           const cap = captureWithTimeMark(`${parsed.name} · ${(parsed.amount / 1000)}k`);
-          await addItem({ ...parsed, ...cap });
+          const res = await upsertMoneyCheckEntry({ ...parsed, cap });
           document.getElementById('speedLineInput').value = '';
           document.getElementById('speedLineInput').focus();
           await render();
-          toast(`Đã lưu: ${parsed.name} (${parsed.amount.toLocaleString('vi-VN')}đ)${cap.videoOffsetLabel ? ' · Video ' + cap.videoOffsetLabel : ''}`);
+          toast(`Đã lưu: ${parsed.name} (${parsed.amount.toLocaleString('vi-VN')}đ)${res.matchedCheckin ? ' · Khớp tiếp nhận' : ''}${cap.videoOffsetLabel ? ' · Video ' + cap.videoOffsetLabel : ''}`);
         } catch (err) {
           toast(err.message, true);
         }
@@ -904,14 +946,14 @@
         const amount = Number(document.getElementById('recAmount').value) || 0;
         const note = document.getElementById('recNote').value.trim();
         const cap = captureWithTimeMark(`${name} · ${(amount / 1000)}k`);
-        await addItem({
+        const res = await upsertMoneyCheckEntry({
           name,
           relation,
           alias,
           amount,
           eventType: document.getElementById('speedEventType').value,
           note,
-          ...cap
+          cap
         });
         e.target.reset();
         document.getElementById('recRelation').value = isPinEnabled
@@ -919,7 +961,7 @@
           : relation;
         document.getElementById('recName').focus();
         await render();
-        toast(`Đã lưu: ${name}`);
+        toast(`Đã lưu: ${name}${res.matchedCheckin ? ' · Khớp tiếp nhận' : ''}`);
       });
 
       function switchMainMode(mode) {
@@ -959,6 +1001,7 @@
           relation,
           alias: '',
           amount: 0,
+          checkedIn: true,
           pendingAmount: true,
           eventType: document.getElementById('speedEventType').value,
           note,
