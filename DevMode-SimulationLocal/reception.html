@@ -6,33 +6,43 @@
   <title>Chụp, Quay Video & Ghi Siêu Tốc (300 Phong Bì) — SuperEventLedger</title>
   <link rel="stylesheet" href="styles.css" />
   <style>
-    .rec-grid { display: grid; grid-template-columns: 450px 1fr; gap: 16px; align-items: start; }
+    .rec-grid { display: grid; grid-template-columns: minmax(340px, 430px) minmax(0, 1fr); gap: 16px; align-items: start; }
+    .rec-grid > section { min-width: 0; }
+    .topbar-inner { flex-wrap: wrap; }
+    .brand { min-width: 0; flex: 1 1 280px; }
+    .brand h1 { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; line-height: 1.3; }
+    .topbar-actions { flex-wrap: wrap; align-items: center; }
+    .btn { justify-content: center; white-space: nowrap; line-height: 1.25; }
     .cam-box { position: relative; background: #000; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; aspect-ratio: 4/3; display: flex; align-items: center; justify-content: center; }
     .cam-box video { width: 100%; height: 100%; object-fit: cover; }
-    .cam-overlay { position: absolute; top: 8px; left: 8px; right: 8px; display: flex; justify-content: space-between; align-items: center; pointer-events: none; }
+    .cam-overlay { position: absolute; top: 8px; left: 8px; right: 8px; display: flex; justify-content: space-between; align-items: center; pointer-events: none; gap: 6px; }
     .cam-badge { background: rgba(0,0,0,0.76); color: #fbbf24; font-family: "JetBrains Mono", monospace; font-size: 11px; padding: 3px 8px; border-radius: 4px; }
     .cam-badge-rec { background: rgba(220, 38, 38, 0.9); color: #fff; font-weight: 700; }
-    .cam-controls { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+    .cam-controls { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; align-items: center; }
     .pin-bar { background: var(--surface-alt); border: 1px solid var(--border); border-radius: 6px; padding: 10px; margin-bottom: 12px; }
     .pin-row { display: flex; gap: 6px; align-items: center; margin-top: 4px; }
-    .pin-row input { flex: 1; padding: 6px 9px; border: 1px solid var(--border); border-radius: 5px; background: var(--surface); color: var(--text); font-size: 13px; }
-    .speed-input { width: 100%; padding: 11px 12px; font-size: 15px; font-family: "JetBrains Mono", monospace; border: 2px solid var(--gh-link, var(--accent)); border-radius: 6px; background: var(--surface-alt); color: var(--text); outline: none; transition: border-color 0.15s, box-shadow 0.15s; }
-    .step-grid { display: grid; grid-template-columns: 1.2fr 1fr 1.2fr; gap: 8px; }
-    .step-input { width: 100%; padding: 10px 10px; font-size: 14px; font-family: "JetBrains Mono", monospace; border: 1.5px solid var(--border); border-radius: 6px; background: var(--surface-alt); color: var(--text); outline: none; transition: border-color 0.15s, box-shadow 0.15s; }
+    .pin-row input { flex: 1; min-width: 0; padding: 6px 9px; border: 1px solid var(--border); border-radius: 5px; background: var(--surface); color: var(--text); font-size: 13px; }
+    .speed-input { width: 100%; padding: 10px 12px; font-size: 14.5px; font-family: "JetBrains Mono", monospace; border: 2px solid var(--gh-link, var(--accent)); border-radius: 6px; background: var(--surface-alt); color: var(--text); outline: none; transition: border-color 0.15s, box-shadow 0.15s; }
+    .step-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, 1.15fr); gap: 8px; }
+    .step-grid > div { min-width: 0; }
+    .step-grid label { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 3px; }
+    .step-input { width: 100%; min-width: 0; padding: 9px 10px; font-size: 13.5px; font-family: "JetBrains Mono", monospace; border: 1.5px solid var(--border); border-radius: 6px; background: var(--surface-alt); color: var(--text); outline: none; transition: border-color 0.15s, box-shadow 0.15s; }
     input:hover, select:hover, .speed-input:hover, .step-input:hover,
     input:focus, select:focus, .speed-input:focus, .step-input:focus {
       border-color: #22c55e !important;
       box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.25);
     }
-    .live-preview-bar { margin-top: 8px; padding: 7px 10px; border-radius: 6px; background: var(--surface-alt); border: 1px dashed var(--border); font-family: "JetBrains Mono", monospace; font-size: 12.5px; color: #3fb950; }
-    .guide-box { margin-top: 10px; padding: 9px 11px; border-radius: 6px; background: var(--surface-alt); border: 1px solid var(--border); font-size: 12px; color: var(--text-muted); line-height: 1.55; }
+    .live-preview-bar { margin-top: 8px; padding: 7px 10px; border-radius: 6px; background: var(--surface-alt); border: 1px dashed var(--border); font-family: "JetBrains Mono", monospace; font-size: 12px; color: #3fb950; overflow-wrap: anywhere; }
+    .guide-box { margin-top: 10px; padding: 9px 11px; border-radius: 6px; background: var(--surface-alt); border: 1px solid var(--border); font-size: 12px; color: var(--text-muted); line-height: 1.55; overflow-wrap: anywhere; }
     .guide-box strong { color: var(--text); }
-    .thumb-img { width: 52px; height: 39px; object-fit: cover; border-radius: 4px; border: 1px solid var(--border); cursor: pointer; }
+    .thumb-img { width: 52px; height: 39px; object-fit: cover; border-radius: 4px; border: 1px solid var(--border); cursor: pointer; display: block; }
     .mode-pills { display: flex; gap: 6px; margin-bottom: 12px; }
-    .mode-pill { flex: 1; padding: 7px 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface-alt); color: var(--text-muted); font-weight: 600; font-size: 12.5px; cursor: pointer; text-align: center; }
+    .mode-pill { flex: 1; display: flex; align-items: center; justify-content: center; text-align: center; padding: 7px 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface-alt); color: var(--text-muted); font-family: inherit; font-weight: 600; font-size: 12px; line-height: 1.3; cursor: pointer; }
     .mode-pill.active { border-color: var(--gh-link, var(--accent)); color: var(--text); background: var(--accent-soft); }
-    .video-seek-btn { background: var(--accent-soft); border: 1px solid var(--gh-link, var(--accent)); color: var(--gh-link, var(--text)); border-radius: 4px; padding: 2px 7px; font-family: "JetBrains Mono", monospace; font-size: 11.5px; cursor: pointer; }
-    @media (max-width: 920px) { .rec-grid { grid-template-columns: 1fr; } }
+    .video-seek-btn { background: var(--accent-soft); border: 1px solid var(--gh-link, var(--accent)); color: var(--gh-link, var(--text)); border-radius: 4px; padding: 3px 7px; font-family: "JetBrains Mono", monospace; font-size: 11.5px; cursor: pointer; white-space: nowrap; }
+    .data-table td.wrap-cell { white-space: normal; min-width: 130px; max-width: 240px; word-break: break-word; }
+    @media (max-width: 980px) { .rec-grid { grid-template-columns: 1fr; } }
+    @media (max-width: 520px) { .step-grid { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body>
@@ -762,7 +772,7 @@
               <tr>
                 <td class="num">${num}</td>
                 <td>${vidBtn}</td>
-                <td><strong>${item.name}</strong>${item.alias ? ` (${item.alias})` : ''}${item.note ? `<br><span class="hint-text">${item.note}</span>` : ''}</td>
+                <td class="wrap-cell"><strong>${item.name}</strong>${item.alias ? ` (${item.alias})` : ''}${item.note ? `<br><span class="hint-text">${item.note}</span>` : ''}</td>
                 <td>${item.relation}</td>
                 <td class="text-right num"><strong>${Number(item.amount).toLocaleString('vi-VN')} ₫</strong></td>
                 <td>${imgHtml}</td>
