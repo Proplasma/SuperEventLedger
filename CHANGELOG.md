@@ -2,6 +2,10 @@
 
 Tất cả các thay đổi đáng chú ý của dự án **SuperEventLedger** được ghi nhận tại đây.
 
+## [0.6.4] - 2026-12-18
+### Added
+- Chức năng **Tìm kiếm đa tác nhân** trong tab `Tìm Kiếm Nhanh` (`index.html`, `app.js`, `store.js`): tìm kiếm đồng thời theo `Tên / Biệt danh`, `Quan hệ xã hội`, và `Số tiền` (hỗ trợ `300k`, `>=500k`, `200k-500k`), cập nhật `FR-018` trong `spec.md`.
+
 ## [0.6.3] - 2026-12-18
 ### Added
 - **Âm thanh "Bíp" xác nhận** (`Web Audio API`) mỗi khi chụp & lưu thành công (hoặc tiếng trầm khi báo lỗi) trong `reception.html`, kèm nút `Bíp: Bật/Tắt`.

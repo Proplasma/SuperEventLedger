@@ -114,6 +114,7 @@ Khi phát sinh bất kỳ lỗi nào ở bản Web hoặc bản Google Sheet, ng
 - **FR-015**: Hệ thống Web MUST hỗ trợ Xuất & Nhập nhanh dạng văn bản dễ đọc (`Tên | Số tiền | Sự kiện`, hỗ trợ `100k`/`1tr`) kèm thao tác sao chép 1 chạm vào Clipboard.
 - **FR-016**: Module Sổ Tiếp Khách & Kiểm Phong Bì (`reception.html`) MUST phát âm thanh xác nhận ngắn (Web Audio beep, có nút bật/tắt) mỗi khi chụp và lưu thành công một phong bì.
 - **FR-017**: Module Sổ Tiếp Khách (`reception.html`) MUST hỗ trợ xuất trọn bộ gói Bằng chứng dạng `.zip` (gồm danh sách `.txt`/`.json`, toàn bộ ảnh phong bì đặt tên theo `STT_TenKhach_SoTien.jpg`, và video giám sát `.webm` nếu có) để sao lưu lên Google Drive hoặc ổ cứng.
+- **FR-018**: Tab `Tìm Kiếm Nhanh` MUST hỗ trợ chế độ **Tìm kiếm đa tác nhân** cho phép lọc đồng thời theo `Tên / Biệt danh`, `Quan hệ` và `Số tiền` (hỗ trợ khớp chính xác `300k`, so sánh `>=500k` và khoảng `200k-500k`).
 
 ### Key Entities
 

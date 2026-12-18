@@ -133,6 +133,32 @@
               <span>%</span>
             </div>
           </div>
+
+          <button id="btnToggleMultiSearch" type="button" class="btn btn-secondary btn-sm">
+            Tìm kiếm đa tác nhân
+          </button>
+        </div>
+
+        <!-- Panel Tìm kiếm đa tác nhân (Tên + Quan hệ + Số tiền đồng thời) -->
+        <div id="multiSearchPanel" class="hidden" style="margin-top:10px;padding-top:10px;border-top:1px dashed var(--border);">
+          <div class="form-grid" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;align-items:end;">
+            <div class="form-group" style="margin:0;">
+              <label for="msNameInput">Tên / Biệt danh</label>
+              <input id="msNameInput" type="text" placeholder="vd: Giang, Hiếu Màu..." />
+            </div>
+            <div class="form-group" style="margin:0;">
+              <label for="msRelationInput">Quan hệ xã hội</label>
+              <input id="msRelationInput" type="text" list="relationSuggestionsList" placeholder="vd: Đồng Niên, Cấp 3..." />
+            </div>
+            <div class="form-group" style="margin:0;">
+              <label for="msAmountInput">Số tiền (vd: 300k, >=500k, 200k-500k)</label>
+              <input id="msAmountInput" type="text" placeholder="vd: 300k hoặc 200k-500k" />
+            </div>
+            <div>
+              <button id="btnResetMultiSearch" type="button" class="btn btn-secondary btn-sm" style="width:100%;">Xóa lọc đa tác nhân</button>
+            </div>
+          </div>
+          <div id="multiSearchStatus" class="hint-text" style="margin-top:6px;"></div>
         </div>
 
         <div id="quickSearchSuggestions" class="chip-list"></div>

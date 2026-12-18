@@ -759,6 +759,7 @@
 
   global.LedgerStore = {
     removeVietnameseTones,
+    parseAmountToken,
     addOrUpdateTransaction,
     deleteTransaction,
     updateCharacter,

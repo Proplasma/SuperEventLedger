@@ -69,23 +69,71 @@
     document.getElementById('tabCharCount').textContent = kpis.totalPeople;
   }
 
-  // Tab 1: Quick Search
+  // Multi-factor amount matcher: "300k", ">=500k", "200k-500k"
+  function matchAmountCondition(txAmount, rawQuery) {
+    const q = String(rawQuery || '').trim().toLowerCase().replace(/\s+/g, '');
+    if (!q) return true;
+    const rangeM = /^([^-]+)-([^-]+)$/.exec(q);
+    if (rangeM) {
+      const minV = Store.parseAmountToken(rangeM[1]);
+      const maxV = Store.parseAmountToken(rangeM[2]);
+      return txAmount >= minV && txAmount <= maxV;
+    }
+    if (q.startsWith('>=')) return txAmount >= Store.parseAmountToken(q.slice(2));
+    if (q.startsWith('<=')) return txAmount <= Store.parseAmountToken(q.slice(2));
+    if (q.startsWith('>')) return txAmount > Store.parseAmountToken(q.slice(1));
+    if (q.startsWith('<')) return txAmount < Store.parseAmountToken(q.slice(1));
+    const exact = Store.parseAmountToken(q);
+    return exact > 0 ? txAmount === exact : true;
+  }
+
+  // Tab 1: Quick Search + Tìm kiếm đa tác nhân
   function renderQuickSearch() {
     const query = Store.removeVietnameseTones(document.getElementById('quickSearchInput').value);
     const clearBtn = document.getElementById('btnClearQuickSearch');
     clearBtn.classList.toggle('hidden', !query);
 
+    const msPanel = document.getElementById('multiSearchPanel');
+    const msActive = msPanel && !msPanel.classList.contains('hidden');
+    const msName = msActive ? Store.removeVietnameseTones(document.getElementById('msNameInput').value) : '';
+    const msRel = msActive ? Store.removeVietnameseTones(document.getElementById('msRelationInput').value) : '';
+    const msAmt = msActive ? document.getElementById('msAmountInput').value.trim() : '';
+
+    const hasFilter = Boolean(query || msName || msRel || msAmt);
+    const allHistory = msAmt ? Store.getHistory() : [];
     const chars = Store.getComputedCharacters();
-    const matched = query
+
+    const matched = hasFilter
       ? chars.filter((c) => {
-          const hay = Store.removeVietnameseTones(`${c.name} ${c.relation} ${c.alias}`);
-          return hay.includes(query);
+          if (query) {
+            const hay = Store.removeVietnameseTones(`${c.name} ${c.relation} ${c.alias}`);
+            if (!hay.includes(query)) return false;
+          }
+          if (msName) {
+            const nameHay = Store.removeVietnameseTones(`${c.name} ${c.alias}`);
+            if (!nameHay.includes(msName)) return false;
+          }
+          if (msRel) {
+            if (!Store.removeVietnameseTones(c.relation).includes(msRel)) return false;
+          }
+          if (msAmt) {
+            const personTxs = allHistory.filter((h) => h.characterId === c.id);
+            if (!personTxs.some((t) => matchAmountCondition(t.amount, msAmt))) return false;
+          }
+          return true;
         })
       : chars.slice().sort((a, b) => (b.lastDate || '').localeCompare(a.lastDate || '')).slice(0, 12);
 
+    const msStatusEl = document.getElementById('multiSearchStatus');
+    if (msStatusEl) {
+      msStatusEl.textContent = (msName || msRel || msAmt)
+        ? `Tìm kiếm đa tác nhân: khớp ${matched.length} đối tượng.`
+        : 'Nhập 1 hoặc kết hợp nhiều điều kiện (Tên, Quan hệ, Số tiền) cùng lúc.';
+    }
+
     const chipContainer = document.getElementById('quickSearchSuggestions');
     if (matched.length === 0) {
-      chipContainer.innerHTML = '<span class="hint-text">Không tìm thấy nhân vật nào khớp từ khóa.</span>';
+      chipContainer.innerHTML = '<span class="hint-text">Không tìm thấy nhân vật nào khớp điều kiện.</span>';
     } else {
       chipContainer.innerHTML = matched
         .map((c) => {
@@ -99,7 +147,7 @@
     }
 
     // Auto-select if exact 1 match during search
-    if (query && matched.length === 1) {
+    if (hasFilter && matched.length === 1) {
       selectedCharId = matched[0].id;
     }
 
@@ -786,8 +834,23 @@
       });
     });
 
-    // Quick search
+    // Quick search & Multi-factor search
     document.getElementById('quickSearchInput').addEventListener('input', () => renderQuickSearch());
+    document.getElementById('btnToggleMultiSearch').addEventListener('click', () => {
+      const panel = document.getElementById('multiSearchPanel');
+      const isHidden = panel.classList.toggle('hidden');
+      document.getElementById('btnToggleMultiSearch').textContent = isHidden ? 'Tìm kiếm đa tác nhân' : 'Ẩn đa tác nhân';
+      renderQuickSearch();
+    });
+    ['msNameInput', 'msRelationInput', 'msAmountInput'].forEach((id) => {
+      document.getElementById(id).addEventListener('input', () => renderQuickSearch());
+    });
+    document.getElementById('btnResetMultiSearch').addEventListener('click', () => {
+      document.getElementById('msNameInput').value = '';
+      document.getElementById('msRelationInput').value = '';
+      document.getElementById('msAmountInput').value = '';
+      renderQuickSearch();
+    });
     document.getElementById('btnClearQuickSearch').addEventListener('click', () => {
       document.getElementById('quickSearchInput').value = '';
       renderQuickSearch();
