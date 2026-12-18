@@ -2,6 +2,14 @@
 
 Tất cả các thay đổi đáng chú ý của dự án **SuperEventLedger** được ghi nhận tại đây.
 
+## [0.5.4] - 2026-12-18
+### Added
+- Nâng cấp trải nghiệm thực chiến cho `DevMode-SimulationLocal/reception.html`:
+  - **Phân cách 2 dấu cách (`  `)** song song với `|` khi gõ chuỗi siêu tốc (`Đô  300k  bạn cũ`).
+  - **Ghim Mối Quan Hệ** (`Đồng nghiệp`, `Bạn Bè Cấp 3`, `Đồng Niên`, `Họ hàng`, `Hàng Xóm`...) áp dụng cho cả 2 chế độ nhập.
+  - **Chip tap nhanh số tiền** (`200k`..`5tr`) ngay trong chế độ nhập từng ô chi tiết.
+  - **Quay Video toàn bộ quá trình (`MediaRecorder`)** lưu vào IndexedDB + tải file `.webm`, tự động gắn **mốc Phút:Giây (`▶ MM:SS`)** cho từng phong bì để bấm vào là tua video đến đúng cảnh giơ phong bì đó.
+
 ## [0.5.3] - 2026-12-18
 ### Added
 - Nâng cấp `DevMode-SimulationLocal/reception.html` thành chế độ **Chụp & Ghi Siêu Tốc (300+ Phong Bì)**:

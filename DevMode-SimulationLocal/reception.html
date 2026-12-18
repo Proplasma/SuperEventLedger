@@ -3,21 +3,26 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Chụp & Ghi Siêu Tốc (300 Phong Bì) — SuperEventLedger</title>
+  <title>Chụp, Quay Video & Ghi Siêu Tốc (300 Phong Bì) — SuperEventLedger</title>
   <link rel="stylesheet" href="styles.css" />
   <style>
-    .rec-grid { display: grid; grid-template-columns: 440px 1fr; gap: 16px; align-items: start; }
+    .rec-grid { display: grid; grid-template-columns: 450px 1fr; gap: 16px; align-items: start; }
     .cam-box { position: relative; background: #000; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; aspect-ratio: 4/3; display: flex; align-items: center; justify-content: center; }
     .cam-box video { width: 100%; height: 100%; object-fit: cover; }
-    .cam-overlay { position: absolute; bottom: 8px; left: 8px; right: 8px; display: flex; justify-content: space-between; align-items: center; pointer-events: none; }
-    .cam-badge { background: rgba(0,0,0,0.72); color: #fbbf24; font-family: monospace; font-size: 11px; padding: 3px 8px; border-radius: 4px; }
+    .cam-overlay { position: absolute; top: 8px; left: 8px; right: 8px; display: flex; justify-content: space-between; align-items: center; pointer-events: none; }
+    .cam-badge { background: rgba(0,0,0,0.76); color: #fbbf24; font-family: "JetBrains Mono", monospace; font-size: 11px; padding: 3px 8px; border-radius: 4px; }
+    .cam-badge-rec { background: rgba(220, 38, 38, 0.9); color: #fff; font-weight: 700; }
     .cam-controls { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+    .pin-bar { background: var(--surface-alt); border: 1px solid var(--border); border-radius: 6px; padding: 10px; margin-bottom: 12px; }
+    .pin-row { display: flex; gap: 6px; align-items: center; margin-top: 4px; }
+    .pin-row input { flex: 1; padding: 6px 9px; border: 1px solid var(--border); border-radius: 5px; background: var(--surface); color: var(--text); font-size: 13px; }
     .speed-input { width: 100%; padding: 11px 12px; font-size: 15px; font-family: "JetBrains Mono", monospace; border: 2px solid var(--gh-link, var(--accent)); border-radius: 6px; background: var(--surface-alt); color: var(--text); outline: none; }
-    .thumb-img { width: 56px; height: 42px; object-fit: cover; border-radius: 4px; border: 1px solid var(--border); cursor: pointer; }
+    .thumb-img { width: 52px; height: 39px; object-fit: cover; border-radius: 4px; border: 1px solid var(--border); cursor: pointer; }
     .mode-pills { display: flex; gap: 6px; margin-bottom: 12px; }
     .mode-pill { flex: 1; padding: 7px 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface-alt); color: var(--text-muted); font-weight: 600; font-size: 12.5px; cursor: pointer; text-align: center; }
     .mode-pill.active { border-color: var(--gh-link, var(--accent)); color: var(--text); background: var(--accent-soft); }
-    @media (max-width: 900px) { .rec-grid { grid-template-columns: 1fr; } }
+    .video-seek-btn { background: var(--accent-soft); border: 1px solid var(--gh-link, var(--accent)); color: var(--gh-link, var(--text)); border-radius: 4px; padding: 2px 7px; font-family: "JetBrains Mono", monospace; font-size: 11.5px; cursor: pointer; }
+    @media (max-width: 920px) { .rec-grid { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body>
@@ -26,11 +31,12 @@
       <div class="brand">
         <div>
           <h1>Sổ Tiếp Khách & Chụp Phong Bì Siêu Tốc <span class="repo-badge" style="display:inline-block;">Thử nghiệm</span></h1>
-          <span class="brand-sub">Tối ưu 300+ phong bì · Live Cam Laptop/Điện thoại · Lưu IndexedDB không lo tràn bộ nhớ</span>
+          <span class="brand-sub">Gõ 2 dấu cách (hoặc |) · Ghim quan hệ · Quay Video + Dấu phút:giây</span>
         </div>
       </div>
       <div class="topbar-actions">
         <a href="index.html" class="btn btn-secondary btn-sm" style="text-decoration:none;">← Sổ Chính</a>
+        <button id="btnDownloadLastVideo" type="button" class="btn btn-secondary btn-sm hidden">Tải Video (.webm)</button>
         <button id="btnCopyRecText" type="button" class="btn btn-secondary btn-sm">Copy Text</button>
         <button id="btnExportReception" type="button" class="btn btn-secondary btn-sm">Xuất JSON</button>
         <button id="btnMergeToMain" type="button" class="btn btn-primary btn-sm">Đổ vào Lịch Sử chính</button>
@@ -40,46 +46,66 @@
 
   <main class="container">
     <div class="rec-grid">
-      <!-- Cột trái: Camera + Nhập siêu tốc -->
+      <!-- Cột trái: Camera + Quay Video + Ghim quan hệ + Nhập siêu tốc -->
       <section class="card">
         <div class="mode-pills">
-          <button id="pillSpeedMode" type="button" class="mode-pill active">Nhập chuỗi siêu tốc (1 dòng)</button>
+          <button id="pillSpeedMode" type="button" class="mode-pill active">Nhập chuỗi siêu tốc (2 Space / |)</button>
           <button id="pillFormMode" type="button" class="mode-pill">Nhập từng ô chi tiết</button>
+        </div>
+
+        <!-- Ghim Mối Quan Hệ -->
+        <div class="pin-bar">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <label for="pinnedRelationInput" style="font-size:12px;font-weight:600;">Ghim mối quan hệ (nhóm phong bì đang lọc)</label>
+            <button id="btnPinToggle" type="button" class="btn btn-secondary btn-sm" style="padding:2px 8px;font-size:11.5px;">Đang ghim: Bật</button>
+          </div>
+          <div class="pin-row">
+            <input id="pinnedRelationInput" type="text" value="Đồng nghiệp" placeholder="vd: Đồng nghiệp, Bạn Bè Cấp 3..." />
+          </div>
+          <div class="quick-amounts" style="margin-top:6px;">
+            <button type="button" class="chip-amount" onclick="setPinnedRel('Đồng nghiệp')">Đồng nghiệp</button>
+            <button type="button" class="chip-amount" onclick="setPinnedRel('Bạn Bè Cấp 3')">Bạn Bè Cấp 3</button>
+            <button type="button" class="chip-amount" onclick="setPinnedRel('Đồng Niên')">Đồng Niên</button>
+            <button type="button" class="chip-amount" onclick="setPinnedRel('Họ hàng')">Họ hàng</button>
+            <button type="button" class="chip-amount" onclick="setPinnedRel('Hàng Xóm')">Hàng Xóm</button>
+          </div>
         </div>
 
         <!-- Live Camera Viewfinder -->
         <div class="cam-box">
           <video id="camVideo" autoplay playsinline muted class="hidden"></video>
           <div id="camPlaceholder" class="hint-text" style="padding:16px;text-align:center;">
-            Bấm <strong>Bật Camera</strong> để giơ phong bì lên là chụp ngay (hỗ trợ cả Webcam Laptop & Cam sau Điện thoại).
+            Bấm <strong>Bật Camera</strong> để giơ phong bì lên chụp & quay video toàn bộ quá trình.
           </div>
           <div class="cam-overlay">
-            <span id="camLiveStamp" class="cam-badge hidden">LIVE · TIME-MARK READY</span>
+            <span id="camLiveStamp" class="cam-badge hidden">LIVE · READY</span>
+            <span id="camRecTimer" class="cam-badge cam-badge-rec hidden">REC 00:00</span>
           </div>
         </div>
 
         <div class="cam-controls">
           <button id="btnStartCam" type="button" class="btn btn-primary btn-sm">Bật Camera</button>
-          <button id="btnFlipCam" type="button" class="btn btn-secondary btn-sm hidden">Đổi Cam (Trước/Sau)</button>
+          <button id="btnToggleRec" type="button" class="btn btn-secondary btn-sm hidden">Quay Video</button>
+          <button id="btnFlipCam" type="button" class="btn btn-secondary btn-sm hidden">Đổi Cam</button>
           <button id="btnStopCam" type="button" class="btn btn-secondary btn-sm hidden">Tắt Cam</button>
           <label class="btn btn-secondary btn-sm" style="margin:0;cursor:pointer;">
-            Chọn / Chụp file ảnh
+            Chọn file ảnh
             <input id="recPhotoFallback" type="file" accept="image/*" capture="environment" class="hidden" />
           </label>
         </div>
         <div id="fallbackPreviewWrap" class="hidden" style="margin-top:8px;">
-          <img id="fallbackPreviewImg" style="max-height:110px;border-radius:6px;border:1px solid var(--border);" alt="Ảnh đã chọn" />
+          <img id="fallbackPreviewImg" style="max-height:100px;border-radius:6px;border:1px solid var(--border);" alt="Ảnh đã chọn" />
         </div>
 
         <!-- MODE 1: Nhập chuỗi 1 dòng siêu tốc -->
-        <form id="speedForm" style="margin-top:14px;">
+        <form id="speedForm" style="margin-top:12px;">
           <div class="form-group">
-            <label for="speedLineInput">Chuỗi nhập nhanh: <code>Tên | Số tiền | Ghi chú</code> (Nhấn Enter để chụp & lưu)</label>
+            <label for="speedLineInput">Gõ nhanh (ngăn cách bằng <strong>2 dấu cách</strong> hoặc <code>|</code>): <code>Tên  300k  ghi chú</code></label>
             <input
               id="speedLineInput"
               class="speed-input"
               type="text"
-              placeholder="vd: Đô | 300k | bạn đại học"
+              placeholder="vd: Đô  300k  cùng phòng"
               autocomplete="off"
               required
             />
@@ -91,20 +117,14 @@
             <button type="button" class="chip-amount" onclick="appendAmt('1tr')">+1tr</button>
             <button type="button" class="chip-amount" onclick="appendAmt('2tr')">+2tr</button>
           </div>
-          <div class="form-grid" style="margin-bottom:10px;">
-            <div class="form-group">
-              <label for="speedEventType">Dịp mặc định</label>
-              <select id="speedEventType">
-                <option value="Đám cưới">Đám cưới</option>
-                <option value="Tân gia">Tân gia</option>
-                <option value="Đầy tháng">Đầy tháng</option>
-                <option value="Hiếu / Giỗ">Hiếu / Giỗ</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label for="speedDefaultRel">Quan hệ mặc định</label>
-              <input id="speedDefaultRel" type="text" value="Khách mời" />
-            </div>
+          <div class="form-group" style="margin-bottom:10px;">
+            <label for="speedEventType">Dịp sự kiện</label>
+            <select id="speedEventType">
+              <option value="Đám cưới">Đám cưới</option>
+              <option value="Tân gia">Tân gia</option>
+              <option value="Đầy tháng">Đầy tháng</option>
+              <option value="Hiếu / Giỗ">Hiếu / Giỗ</option>
+            </select>
           </div>
           <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;padding:10px;font-size:14px;">
             Chụp Cam & Lưu ngay (Enter)
@@ -112,7 +132,7 @@
         </form>
 
         <!-- MODE 2: Nhập từng ô chi tiết -->
-        <form id="detailForm" class="hidden" style="margin-top:14px;">
+        <form id="detailForm" class="hidden" style="margin-top:12px;">
           <div class="form-group">
             <label for="recName">Tên khách *</label>
             <input id="recName" type="text" required placeholder="vd: Nguyễn Xuân Giang" />
@@ -120,22 +140,28 @@
           <div class="form-grid">
             <div class="form-group">
               <label for="recRelation">Quan hệ *</label>
-              <input id="recRelation" type="text" required value="Bạn Bè" />
+              <input id="recRelation" type="text" required value="Đồng nghiệp" />
             </div>
             <div class="form-group">
               <label for="recAlias">Biệt danh</label>
               <input id="recAlias" type="text" placeholder="vd: Hiếu Màu" />
             </div>
           </div>
-          <div class="form-grid">
-            <div class="form-group">
-              <label for="recAmount">Số tiền (VNĐ) *</label>
-              <input id="recAmount" type="number" min="0" step="1000" required placeholder="300000" />
+          <div class="form-group">
+            <label for="recAmount">Số tiền (VNĐ) *</label>
+            <input id="recAmount" type="number" min="0" step="1000" required placeholder="300000" />
+            <div class="quick-amounts">
+              <button type="button" class="chip-amount" onclick="setDetailAmt(200000)">200k</button>
+              <button type="button" class="chip-amount" onclick="setDetailAmt(300000)">300k</button>
+              <button type="button" class="chip-amount" onclick="setDetailAmt(500000)">500k</button>
+              <button type="button" class="chip-amount" onclick="setDetailAmt(1000000)">1tr</button>
+              <button type="button" class="chip-amount" onclick="setDetailAmt(2000000)">2tr</button>
+              <button type="button" class="chip-amount" onclick="setDetailAmt(5000000)">5tr</button>
             </div>
-            <div class="form-group">
-              <label for="recNote">Ghi chú</label>
-              <input id="recNote" type="text" placeholder="vd: Bàn 4" />
-            </div>
+          </div>
+          <div class="form-group">
+            <label for="recNote">Ghi chú</label>
+            <input id="recNote" type="text" placeholder="vd: Bàn 4" />
           </div>
           <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;margin-top:8px;">Chụp Cam & Lưu chi tiết</button>
         </form>
@@ -146,16 +172,16 @@
         <div class="toolbar">
           <div>
             <h2 style="margin:0;font-size:15px;">Đã ghi tại bàn: <span id="recCount" class="num">0</span> phong bì</h2>
-            <div class="hint-text">Tổng tiền thu tại bàn: <strong id="recTotal" class="num text-in">0 ₫</strong></div>
+            <div class="hint-text">Tổng thu tại bàn: <strong id="recTotal" class="num text-in">0 ₫</strong></div>
           </div>
           <button id="btnClearReception" type="button" class="btn btn-secondary btn-sm text-danger">Xóa toàn bộ bàn</button>
         </div>
-        <div class="table-wrap" style="max-height:600px;overflow-y:auto;">
+        <div class="table-wrap" style="max-height:660px;overflow-y:auto;">
           <table class="data-table">
             <thead>
               <tr>
                 <th>#</th>
-                <th>Time-mark</th>
+                <th>Mốc Video / Giờ</th>
                 <th>Khách</th>
                 <th>Quan hệ</th>
                 <th class="text-right">Số tiền</th>
@@ -177,6 +203,19 @@
     </div>
   </div>
 
+  <!-- Modal tua Video tới đúng phút:giây -->
+  <div id="videoReviewModal" class="modal-backdrop hidden">
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <h2 id="videoReviewTitle">Xem lại Video đối soát</h2>
+        <button id="btnCloseVideoModal" class="btn-icon" type="button">✕</button>
+      </div>
+      <div class="modal-body" style="text-align:center;">
+        <video id="videoReviewPlayer" controls style="width:100%;max-height:460px;border-radius:6px;background:#000;"></video>
+      </div>
+    </div>
+  </div>
+
   <div id="toastContainer" class="toast-container"></div>
 
   <script src="logger.js"></script>
@@ -184,21 +223,33 @@
   <script src="store.js"></script>
   <script>
     (function () {
-      const DB_NAME = 'SuperEventLedger_ReceptionDB';
-      const STORE_NAME = 'envelopes';
+      const DB_NAME = 'SuperEventLedger_ReceptionDB_v2';
+      const STORE_ENV = 'envelopes';
+      const STORE_VID = 'videos';
       let idb = null;
       let camStream = null;
       let facingMode = 'environment';
       let fallbackImageDataUrl = '';
+      let isPinEnabled = true;
 
-      // IndexedDB wrapper (supports 300-1000+ photos without 5MB localStorage limit)
+      // Video Recorder state
+      let mediaRecorder = null;
+      let recordedChunks = [];
+      let recStartTimeMs = 0;
+      let recTimerInterval = null;
+      let currentVideoId = null;
+      let lastVideoUrl = '';
+
       function openIdb() {
         return new Promise((resolve, reject) => {
           const req = indexedDB.open(DB_NAME, 1);
           req.onupgradeneeded = (e) => {
             const db = e.target.result;
-            if (!db.objectStoreNames.contains(STORE_NAME)) {
-              db.createObjectStore(STORE_NAME, { keyPath: 'id', autoIncrement: true });
+            if (!db.objectStoreNames.contains(STORE_ENV)) {
+              db.createObjectStore(STORE_ENV, { keyPath: 'id', autoIncrement: true });
+            }
+            if (!db.objectStoreNames.contains(STORE_VID)) {
+              db.createObjectStore(STORE_VID, { keyPath: 'id' });
             }
           };
           req.onsuccess = (e) => resolve(e.target.result);
@@ -206,45 +257,25 @@
         });
       }
 
-      async function getAllItems() {
+      async function dbTx(storeName, mode, fn) {
         if (!idb) idb = await openIdb();
         return new Promise((resolve, reject) => {
-          const tx = idb.transaction(STORE_NAME, 'readonly');
-          const req = tx.objectStore(STORE_NAME).getAll();
-          req.onsuccess = () => resolve((req.result || []).slice().reverse());
-          req.onerror = () => reject(req.error);
-        });
-      }
-
-      async function addItem(item) {
-        if (!idb) idb = await openIdb();
-        return new Promise((resolve, reject) => {
-          const tx = idb.transaction(STORE_NAME, 'readwrite');
-          const req = tx.objectStore(STORE_NAME).add(item);
+          const tx = idb.transaction(storeName, mode);
+          const req = fn(tx.objectStore(storeName));
           req.onsuccess = () => resolve(req.result);
           req.onerror = () => reject(req.error);
         });
       }
 
-      async function deleteItem(id) {
-        if (!idb) idb = await openIdb();
-        return new Promise((resolve, reject) => {
-          const tx = idb.transaction(STORE_NAME, 'readwrite');
-          const req = tx.objectStore(STORE_NAME).delete(id);
-          req.onsuccess = () => resolve();
-          req.onerror = () => reject(req.error);
-        });
+      async function getAllItems() {
+        const res = await dbTx(STORE_ENV, 'readonly', (s) => s.getAll());
+        return (res || []).slice().reverse();
       }
-
-      async function clearItems() {
-        if (!idb) idb = await openIdb();
-        return new Promise((resolve, reject) => {
-          const tx = idb.transaction(STORE_NAME, 'readwrite');
-          const req = tx.objectStore(STORE_NAME).clear();
-          req.onsuccess = () => resolve();
-          req.onerror = () => reject(req.error);
-        });
-      }
+      async function addItem(item) { return dbTx(STORE_ENV, 'readwrite', (s) => s.add(item)); }
+      async function deleteItem(id) { return dbTx(STORE_ENV, 'readwrite', (s) => s.delete(id)); }
+      async function clearItems() { return dbTx(STORE_ENV, 'readwrite', (s) => s.clear()); }
+      async function saveVideoBlob(videoId, blob) { return dbTx(STORE_VID, 'readwrite', (s) => s.put({ id: videoId, blob, createdAt: new Date().toISOString() })); }
+      async function getVideoBlob(videoId) { return dbTx(STORE_VID, 'readonly', (s) => s.get(videoId)); }
 
       function toast(msg, isErr) {
         const el = document.createElement('div');
@@ -254,12 +285,34 @@
         setTimeout(() => el.remove(), 2600);
       }
 
-      // Live Camera controls (Laptop Webcam & Phone Rear/Front Cam)
+      function formatMmSs(totalSec) {
+        const s = Math.max(0, Math.floor(totalSec));
+        const mm = String(Math.floor(s / 60)).padStart(2, '0');
+        const ss = String(s % 60).padStart(2, '0');
+        return `${mm}:${ss}`;
+      }
+
+      // Pin Relationship helpers
+      window.setPinnedRel = function (rel) {
+        document.getElementById('pinnedRelationInput').value = rel;
+        document.getElementById('recRelation').value = rel;
+      };
+
+      document.getElementById('pinnedRelationInput').addEventListener('input', function (e) {
+        if (isPinEnabled) document.getElementById('recRelation').value = e.target.value;
+      });
+
+      document.getElementById('btnPinToggle').addEventListener('click', function () {
+        isPinEnabled = !isPinEnabled;
+        this.textContent = 'Đang ghim: ' + (isPinEnabled ? 'Bật' : 'Tắt');
+      });
+
+      // Live Camera
       async function startCamera() {
         try {
           if (camStream) camStream.getTracks().forEach((t) => t.stop());
           if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-            throw new Error('Trình duyệt không hỗ trợ Live Camera ở ngữ cảnh này (hãy mở qua http://localhost hoặc dùng nút Chọn ảnh).');
+            throw new Error('Trình duyệt không hỗ trợ Live Camera ở ngữ cảnh này (hãy mở qua http://localhost hoặc chọn file ảnh).');
           }
           camStream = await navigator.mediaDevices.getUserMedia({
             video: { facingMode: { ideal: facingMode }, width: { ideal: 1280 }, height: { ideal: 720 } },
@@ -270,6 +323,7 @@
           video.classList.remove('hidden');
           document.getElementById('camPlaceholder').classList.add('hidden');
           document.getElementById('camLiveStamp').classList.remove('hidden');
+          document.getElementById('btnToggleRec').classList.remove('hidden');
           document.getElementById('btnFlipCam').classList.remove('hidden');
           document.getElementById('btnStopCam').classList.remove('hidden');
           document.getElementById('btnStartCam').textContent = 'Đang bật Cam';
@@ -280,6 +334,7 @@
       }
 
       function stopCamera() {
+        if (mediaRecorder && mediaRecorder.state === 'recording') stopVideoRecording();
         if (camStream) {
           camStream.getTracks().forEach((t) => t.stop());
           camStream = null;
@@ -287,16 +342,88 @@
         document.getElementById('camVideo').classList.add('hidden');
         document.getElementById('camPlaceholder').classList.remove('hidden');
         document.getElementById('camLiveStamp').classList.add('hidden');
+        document.getElementById('btnToggleRec').classList.add('hidden');
         document.getElementById('btnFlipCam').classList.add('hidden');
         document.getElementById('btnStopCam').classList.add('hidden');
         document.getElementById('btnStartCam').textContent = 'Bật Camera';
       }
 
+      // Video Recording
+      function startVideoRecording() {
+        if (!camStream) return toast('Hãy bật Camera trước khi quay Video.', true);
+        if (typeof MediaRecorder === 'undefined') return toast('Trình duyệt không hỗ trợ MediaRecorder.', true);
+
+        recordedChunks = [];
+        currentVideoId = 'VID-' + Date.now();
+        const mimeType = MediaRecorder.isTypeSupported('video/webm;codecs=vp8')
+          ? 'video/webm;codecs=vp8'
+          : 'video/webm';
+        mediaRecorder = new MediaRecorder(camStream, { mimeType });
+        mediaRecorder.ondataavailable = (e) => {
+          if (e.data && e.data.size > 0) recordedChunks.push(e.data);
+        };
+        mediaRecorder.onstop = async () => {
+          const blob = new Blob(recordedChunks, { type: mimeType });
+          const vidId = currentVideoId;
+          await saveVideoBlob(vidId, blob);
+          if (lastVideoUrl) URL.revokeObjectURL(lastVideoUrl);
+          lastVideoUrl = URL.createObjectURL(blob);
+          document.getElementById('btnDownloadLastVideo').classList.remove('hidden');
+          toast('Đã lưu Video Record vào bộ nhớ máy!');
+        };
+
+        mediaRecorder.start(1000);
+        recStartTimeMs = Date.now();
+        const timerEl = document.getElementById('camRecTimer');
+        timerEl.classList.remove('hidden');
+        timerEl.textContent = 'REC 00:00';
+        recTimerInterval = setInterval(() => {
+          timerEl.textContent = 'REC ' + formatMmSs((Date.now() - recStartTimeMs) / 1000);
+        }, 500);
+
+        const btn = document.getElementById('btnToggleRec');
+        btn.textContent = 'Dừng Quay Video';
+        btn.classList.add('text-danger');
+        toast('Đang quay Video toàn bộ quá trình...');
+      }
+
+      function stopVideoRecording() {
+        if (recTimerInterval) {
+          clearInterval(recTimerInterval);
+          recTimerInterval = null;
+        }
+        document.getElementById('camRecTimer').classList.add('hidden');
+        const btn = document.getElementById('btnToggleRec');
+        btn.textContent = 'Quay Video';
+        btn.classList.remove('text-danger');
+        if (mediaRecorder && mediaRecorder.state === 'recording') {
+          mediaRecorder.stop();
+        }
+      }
+
+      document.getElementById('btnToggleRec').addEventListener('click', () => {
+        if (mediaRecorder && mediaRecorder.state === 'recording') stopVideoRecording();
+        else startVideoRecording();
+      });
+
+      document.getElementById('btnDownloadLastVideo').addEventListener('click', () => {
+        if (!lastVideoUrl) return;
+        const a = document.createElement('a');
+        a.href = lastVideoUrl;
+        a.download = `SuperEventLedger-Video-${new Date().toISOString().slice(0, 10)}.webm`;
+        a.click();
+      });
+
       function captureWithTimeMark(labelLine) {
         const video = document.getElementById('camVideo');
         const now = new Date();
         const ts = now.toISOString();
-        const stamp = now.toLocaleString('vi-VN') + ' | ' + labelLine;
+        const isRec = mediaRecorder && mediaRecorder.state === 'recording';
+        const videoOffsetSec = isRec ? Math.floor((Date.now() - recStartTimeMs) / 1000) : null;
+        const videoOffsetLabel = videoOffsetSec !== null ? formatMmSs(videoOffsetSec) : '';
+        const videoId = isRec ? currentVideoId : '';
+
+        const stamp = now.toLocaleString('vi-VN') + (videoOffsetLabel ? ` [${videoOffsetLabel}]` : '') + ' | ' + labelLine;
 
         if (camStream && video.videoWidth > 0) {
           const maxW = 720;
@@ -312,20 +439,19 @@
           ctx.fillStyle = '#fbbf24';
           ctx.font = 'bold 12px monospace';
           ctx.fillText(stamp.slice(0, 75), 8, canvas.height - 9);
-          return { timestamp: ts, photoDataUrl: canvas.toDataURL('image/jpeg', 0.72) };
+          return { timestamp: ts, photoDataUrl: canvas.toDataURL('image/jpeg', 0.72), videoOffsetSec, videoOffsetLabel, videoId };
         }
 
         if (fallbackImageDataUrl) {
           const out = fallbackImageDataUrl;
           fallbackImageDataUrl = '';
           document.getElementById('fallbackPreviewWrap').classList.add('hidden');
-          return { timestamp: ts, photoDataUrl: out };
+          return { timestamp: ts, photoDataUrl: out, videoOffsetSec, videoOffsetLabel, videoId };
         }
 
-        return { timestamp: ts, photoDataUrl: '' };
+        return { timestamp: ts, photoDataUrl: '', videoOffsetSec, videoOffsetLabel, videoId };
       }
 
-      // Fallback file input photo
       document.getElementById('recPhotoFallback').addEventListener('change', function (e) {
         const file = e.target.files[0];
         if (!file) return;
@@ -355,7 +481,6 @@
         e.target.value = '';
       });
 
-      // Parse 1-line speed string: "Đô | 100k | bạn đại học"
       function parseAmount(raw) {
         const s = window.LedgerStore.removeVietnameseTones(raw).replace(/[,\s._]/g, '');
         const trM = /^(\d+(?:\.\d+)?)tr/.exec(s);
@@ -368,13 +493,16 @@
         return n > 0 && n < 1000 ? n * 1000 : n;
       }
 
+      // Supports BOTH double-space ("  ") AND pipe ("|")!
       function parseSpeedLine(line) {
-        const cols = line.split('|').map((c) => c.trim()).filter(Boolean);
+        const cols = line.split(/\s*\|\s*|\s{2,}/).map((c) => c.trim()).filter(Boolean);
         if (cols.length < 2) {
-          throw new Error('Nhập ít nhất: Tên | Số tiền (vd: Đô | 300k)');
+          throw new Error('Nhập ít nhất: Tên  Số tiền (ngăn cách 2 dấu cách hoặc |)');
         }
         let name = cols[0];
-        let relation = document.getElementById('speedDefaultRel').value.trim() || 'Khách mời';
+        let relation = isPinEnabled
+          ? (document.getElementById('pinnedRelationInput').value.trim() || 'Khách mời')
+          : 'Khách mời';
         let alias = '';
         const paren = /^(.+?)\(([^)]+)\)$/.exec(name);
         if (paren) {
@@ -399,24 +527,48 @@
       window.appendAmt = function (amtToken) {
         const inp = document.getElementById('speedLineInput');
         const cur = inp.value.trim();
-        if (!cur) {
-          inp.focus();
-          return;
-        }
-        if (cur.includes('|')) {
-          const parts = cur.split('|').map((p) => p.trim());
+        if (!cur) { inp.focus(); return; }
+        const sep = cur.includes('|') ? '|' : '  ';
+        const parts = cur.split(/\s*\|\s*|\s{2,}/).map((p) => p.trim()).filter(Boolean);
+        if (parts.length >= 2) {
           parts[1] = amtToken;
-          inp.value = parts.join(' | ');
+          inp.value = parts.join(sep);
         } else {
-          inp.value = cur + ' | ' + amtToken;
+          inp.value = cur + '  ' + amtToken;
         }
         inp.focus();
+      };
+
+      window.setDetailAmt = function (v) {
+        document.getElementById('recAmount').value = v;
       };
 
       window.viewPhoto = function (src) {
         document.getElementById('imgPreviewFull').src = src;
         document.getElementById('imgPreviewModal').classList.remove('hidden');
       };
+
+      window.seekVideoAt = async function (videoId, offsetSec, label, personName) {
+        if (mediaRecorder && mediaRecorder.state === 'recording' && videoId === currentVideoId) {
+          return toast('Video đang quay! Hãy bấm "Dừng Quay Video" để xem lại & tua mốc ' + label, true);
+        }
+        const rec = await getVideoBlob(videoId);
+        if (!rec || !rec.blob) return toast('Không tìm thấy file Video này trong IndexedDB.', true);
+        const player = document.getElementById('videoReviewPlayer');
+        player.src = URL.createObjectURL(rec.blob);
+        document.getElementById('videoReviewTitle').textContent = `Đối soát: ${personName} (Mốc ${label})`;
+        document.getElementById('videoReviewModal').classList.remove('hidden');
+        player.onloadedmetadata = () => {
+          player.currentTime = offsetSec;
+          player.play().catch(() => {});
+        };
+      };
+
+      document.getElementById('btnCloseVideoModal').addEventListener('click', () => {
+        const player = document.getElementById('videoReviewPlayer');
+        player.pause();
+        document.getElementById('videoReviewModal').classList.add('hidden');
+      });
 
       async function render() {
         const list = await getAllItems();
@@ -427,20 +579,23 @@
 
         const tbody = document.getElementById('recTableBody');
         if (list.length === 0) {
-          tbody.innerHTML = '<tr><td colspan="7" class="text-center">Chưa có phong bì nào. Hãy bật Camera và nhập chuỗi để bắt đầu!</td></tr>';
+          tbody.innerHTML = '<tr><td colspan="7" class="text-center">Chưa có phong bì nào. Hãy bật Camera và nhập để bắt đầu!</td></tr>';
           return;
         }
         tbody.innerHTML = list
           .map((item, idx) => {
             const num = list.length - idx;
             const timeShort = new Date(item.timestamp).toLocaleTimeString('vi-VN');
+            const vidBtn = item.videoId && item.videoOffsetLabel
+              ? `<button type="button" class="video-seek-btn" onclick="seekVideoAt('${item.videoId}', ${item.videoOffsetSec}, '${item.videoOffsetLabel}', '${item.name.replace(/'/g, '')}')">▶ ${item.videoOffsetLabel}</button>`
+              : `<span class="num hint-text">${timeShort}</span>`;
             const imgHtml = item.photoDataUrl
               ? `<img src="${item.photoDataUrl}" class="thumb-img" onclick="viewPhoto('${item.photoDataUrl}')" title="Bấm xem ảnh to" />`
               : '<span class="hint-text">—</span>';
             return `
               <tr>
                 <td class="num">${num}</td>
-                <td class="num">${timeShort}</td>
+                <td>${vidBtn}</td>
                 <td><strong>${item.name}</strong>${item.alias ? ` (${item.alias})` : ''}${item.note ? `<br><span class="hint-text">${item.note}</span>` : ''}</td>
                 <td>${item.relation}</td>
                 <td class="text-right num"><strong>${Number(item.amount).toLocaleString('vi-VN')} ₫</strong></td>
@@ -451,7 +606,6 @@
           .join('');
       }
 
-      // Speed Mode submit
       document.getElementById('speedForm').addEventListener('submit', async function (e) {
         e.preventDefault();
         try {
@@ -461,13 +615,12 @@
           document.getElementById('speedLineInput').value = '';
           document.getElementById('speedLineInput').focus();
           await render();
-          toast(`Đã lưu: ${parsed.name} (${parsed.amount.toLocaleString('vi-VN')}đ)`);
+          toast(`Đã lưu: ${parsed.name} (${parsed.amount.toLocaleString('vi-VN')}đ)${cap.videoOffsetLabel ? ' · Video ' + cap.videoOffsetLabel : ''}`);
         } catch (err) {
           toast(err.message, true);
         }
       });
 
-      // Detail Mode submit
       document.getElementById('detailForm').addEventListener('submit', async function (e) {
         e.preventDefault();
         const name = document.getElementById('recName').value.trim();
@@ -486,13 +639,14 @@
           ...cap
         });
         e.target.reset();
-        document.getElementById('recRelation').value = relation;
+        document.getElementById('recRelation').value = isPinEnabled
+          ? (document.getElementById('pinnedRelationInput').value.trim() || relation)
+          : relation;
         document.getElementById('recName').focus();
         await render();
         toast(`Đã lưu: ${name}`);
       });
 
-      // Mode switching
       document.getElementById('pillSpeedMode').addEventListener('click', function () {
         this.classList.add('active');
         document.getElementById('pillFormMode').classList.remove('active');
@@ -505,6 +659,9 @@
         document.getElementById('pillSpeedMode').classList.remove('active');
         document.getElementById('detailForm').classList.remove('hidden');
         document.getElementById('speedForm').classList.add('hidden');
+        if (isPinEnabled) {
+          document.getElementById('recRelation').value = document.getElementById('pinnedRelationInput').value;
+        }
         document.getElementById('recName').focus();
       });
 
@@ -533,7 +690,7 @@
         const list = await getAllItems();
         if (list.length === 0) return toast('Chưa có dữ liệu để copy.', true);
         const txt = list
-          .map((x) => `${x.name} (${x.relation}) | Họ đi: ${Math.round(x.amount / 1000)}k | ${x.eventType}${x.note ? ' | ' + x.note : ''}`)
+          .map((x) => `${x.name} (${x.relation}) | Họ đi: ${Math.round(x.amount / 1000)}k | ${x.eventType}${x.videoOffsetLabel ? ' | Video ' + x.videoOffsetLabel : ''}${x.note ? ' | ' + x.note : ''}`)
           .join('\n');
         await navigator.clipboard.writeText(txt);
         toast('Đã copy danh sách dạng Text vào clipboard!');
@@ -569,7 +726,10 @@
             amount: item.amount,
             note: item.note,
             timestamp: item.timestamp,
-            evidenceUrl: item.photoDataUrl ? `[IndexedDB Photo #${item.id}]` : ''
+            evidenceUrl: [
+              item.photoDataUrl ? `[IndexedDB Photo #${item.id}]` : '',
+              item.videoOffsetLabel ? `[Video ${item.videoId} @ ${item.videoOffsetLabel}]` : ''
+            ].filter(Boolean).join(' ')
           });
         });
         await clearItems();
