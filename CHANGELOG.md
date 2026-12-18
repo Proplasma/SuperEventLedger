@@ -2,6 +2,13 @@
 
 Tất cả các thay đổi đáng chú ý của dự án **SuperEventLedger** được ghi nhận tại đây.
 
+## [0.5.6] - 2026-12-18
+### Added
+- Thêm chế độ **Tiếp nhận (Chưa bóc)** tại sảnh trong `reception.html`:
+  - Ghi siêu tốc **Tên + Nhóm đang ghim + Ghi chú** khi khách thả phong bì vào thùng (chưa cần biết số tiền), đánh dấu trạng thái `Chờ kiểm`.
+  - Bảng danh sách có bộ lọc `Tất cả / Chờ kiểm tiền / Đã có tiền` và nút **+ Nhập tiền** trên từng dòng để cuối buổi chỉ cần tap chọn người, nhập tiền + chụp ảnh Cam / mốc Video là hoàn tất.
+  - Khi đổ vào Sổ Chính sẽ chỉ đổ các phong bì đã kiểm tiền và giữ lại các phong bì còn `Chờ kiểm`.
+
 ## [0.5.5] - 2026-12-18
 ### Added
 - Bổ sung chế độ **Enter nối tiếp (`Tên ↵ Tiền ↵ Ghi chú ↵ Lưu`)** song song với chế độ 1 dòng trong `reception.html`:

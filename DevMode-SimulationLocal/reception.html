@@ -69,9 +69,28 @@
       <!-- Cột trái: Camera + Quay Video + Ghim quan hệ + Nhập siêu tốc -->
       <section class="card">
         <div class="mode-pills">
-          <button id="pillSpeedMode" type="button" class="mode-pill active">Nhập chuỗi siêu tốc (2 Space / |)</button>
-          <button id="pillFormMode" type="button" class="mode-pill">Nhập từng ô chi tiết</button>
+          <button id="pillCheckinMode" type="button" class="mode-pill">Tiếp nhận (Chưa bóc)</button>
+          <button id="pillSpeedMode" type="button" class="mode-pill active">Kiểm tiền siêu tốc</button>
+          <button id="pillFormMode" type="button" class="mode-pill">Nhập từng ô</button>
         </div>
+
+        <!-- MODE 0: Bàn Tiếp Nhận (Chưa bóc phong bì - chưa biết số tiền) -->
+        <form id="checkinForm" class="hidden" style="margin-bottom:12px;">
+          <div class="form-group">
+            <label for="checkinName">Tên người gửi phong bì * (Nhấn Enter để ghi ngay)</label>
+            <input id="checkinName" class="step-input" type="text" placeholder="vd: Nguyễn Xuân Giang" autocomplete="off" required />
+          </div>
+          <div class="form-group">
+            <label for="checkinNote">Ghi chú / Gửi hộ (tùy chọn)</label>
+            <input id="checkinNote" class="step-input" type="text" placeholder="vd: Nhờ Hùng gửi, đi cùng vợ..." autocomplete="off" />
+          </div>
+          <button type="submit" class="btn btn-primary" style="width:100%;margin-top:8px;">
+            Ghi nhận tiếp nhận (Chưa bóc)
+          </button>
+          <div class="guide-box">
+            <strong>Dành cho bàn tiếp nhận tại sảnh:</strong> Chỉ cần ghi nhanh <strong>Tên + Nhóm đang ghim</strong> khi khách thả phong bì vào thùng (chưa cần xé phong bì). Cuối buổi sang tab <strong>Kiểm tiền siêu tốc</strong> bấm <strong>+ Nhập tiền</strong> ở từng dòng để điền số tiền & chụp ảnh.
+          </div>
+        </form>
 
         <!-- Ghim Mối Quan Hệ -->
         <div class="pin-bar">
@@ -229,9 +248,16 @@
         <div class="toolbar">
           <div>
             <h2 style="margin:0;font-size:15px;">Đã ghi tại bàn: <span id="recCount" class="num">0</span> phong bì</h2>
-            <div class="hint-text">Tổng thu tại bàn: <strong id="recTotal" class="num text-in">0 ₫</strong></div>
+            <div class="hint-text">Tổng thu đã kiểm: <strong id="recTotal" class="num text-in">0 ₫</strong> · Chờ kiểm: <strong id="recPendingCount" class="num" style="color:var(--warn-color);">0</strong></div>
           </div>
-          <button id="btnClearReception" type="button" class="btn btn-secondary btn-sm text-danger">Xóa toàn bộ bàn</button>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+            <select id="recFilterStatus" style="padding:5px 8px;border:1px solid var(--border);border-radius:6px;background:var(--surface-alt);color:var(--text);font-size:12px;">
+              <option value="ALL">Tất cả</option>
+              <option value="PENDING">Chờ kiểm tiền</option>
+              <option value="DONE">Đã có tiền</option>
+            </select>
+            <button id="btnClearReception" type="button" class="btn btn-secondary btn-sm text-danger">Xóa toàn bộ bàn</button>
+          </div>
         </div>
         <div class="table-wrap" style="max-height:660px;overflow-y:auto;">
           <table class="data-table">
@@ -329,10 +355,13 @@
         return (res || []).slice().reverse();
       }
       async function addItem(item) { return dbTx(STORE_ENV, 'readwrite', (s) => s.add(item)); }
+      async function putItem(item) { return dbTx(STORE_ENV, 'readwrite', (s) => s.put(item)); }
       async function deleteItem(id) { return dbTx(STORE_ENV, 'readwrite', (s) => s.delete(id)); }
       async function clearItems() { return dbTx(STORE_ENV, 'readwrite', (s) => s.clear()); }
       async function saveVideoBlob(videoId, blob) { return dbTx(STORE_VID, 'readwrite', (s) => s.put({ id: videoId, blob, createdAt: new Date().toISOString() })); }
       async function getVideoBlob(videoId) { return dbTx(STORE_VID, 'readonly', (s) => s.get(videoId)); }
+
+      let editingPendingId = null;
 
       function toast(msg, isErr) {
         const el = document.createElement('div');
@@ -651,15 +680,35 @@
           alias = parts.slice(1).join(' - ').trim();
         }
         const cap = captureWithTimeMark(`${name} · ${(amount / 1000)}k`);
-        await addItem({
-          name,
-          relation,
-          alias,
-          amount,
-          eventType: document.getElementById('speedEventType').value,
-          note: noteRaw,
-          ...cap
-        });
+        if (editingPendingId) {
+          const all = await getAllItems();
+          const old = all.find((x) => x.id === editingPendingId);
+          if (old) {
+            await putItem({
+              ...old,
+              name,
+              relation,
+              alias,
+              amount,
+              pendingAmount: false,
+              eventType: document.getElementById('speedEventType').value,
+              note: noteRaw,
+              ...cap
+            });
+            editingPendingId = null;
+          }
+        } else {
+          await addItem({
+            name,
+            relation,
+            alias,
+            amount,
+            pendingAmount: false,
+            eventType: document.getElementById('speedEventType').value,
+            note: noteRaw,
+            ...cap
+          });
+        }
         document.getElementById('stepName').value = '';
         document.getElementById('stepAmount').value = '';
         document.getElementById('stepNote').value = '';
@@ -746,16 +795,43 @@
         document.getElementById('videoReviewModal').classList.add('hidden');
       });
 
-      async function render() {
+      window.fillAmountForPending = async function (id) {
         const list = await getAllItems();
+        const item = list.find((x) => x.id === id);
+        if (!item) return;
+        editingPendingId = id;
+        switchMainMode('speed');
+        if (activeSubMode !== 'step') document.getElementById('subPillStep').click();
+        document.getElementById('stepName').value = item.name;
+        document.getElementById('stepNote').value = item.note || 'Tiền mặt';
+        document.getElementById('stepAmount').value = '';
+        updateStepPreview();
+        document.getElementById('stepAmount').focus();
+        toast(`Đang nhập tiền cho: ${item.name}`);
+      };
+
+      async function render() {
+        const allList = await getAllItems();
+        const filterVal = document.getElementById('recFilterStatus').value;
         let total = 0;
-        list.forEach((x) => (total += Number(x.amount) || 0));
-        document.getElementById('recCount').textContent = list.length;
+        let pendingCount = 0;
+        allList.forEach((x) => {
+          if (x.pendingAmount) pendingCount += 1;
+          else total += Number(x.amount) || 0;
+        });
+        document.getElementById('recCount').textContent = allList.length;
         document.getElementById('recTotal').textContent = total.toLocaleString('vi-VN') + ' ₫';
+        document.getElementById('recPendingCount').textContent = pendingCount;
+
+        const list = allList.filter((x) => {
+          if (filterVal === 'PENDING') return Boolean(x.pendingAmount);
+          if (filterVal === 'DONE') return !x.pendingAmount;
+          return true;
+        });
 
         const tbody = document.getElementById('recTableBody');
         if (list.length === 0) {
-          tbody.innerHTML = '<tr><td colspan="7" class="text-center">Chưa có phong bì nào. Hãy bật Camera và nhập để bắt đầu!</td></tr>';
+          tbody.innerHTML = '<tr><td colspan="7" class="text-center">Chưa có phong bì nào phù hợp.</td></tr>';
           return;
         }
         tbody.innerHTML = list
@@ -768,19 +844,24 @@
             const imgHtml = item.photoDataUrl
               ? `<img src="${item.photoDataUrl}" class="thumb-img" onclick="viewPhoto('${item.photoDataUrl}')" title="Bấm xem ảnh to" />`
               : '<span class="hint-text">—</span>';
+            const amtCell = item.pendingAmount
+              ? `<span class="pill pill-warn">Chờ kiểm</span> <button type="button" class="video-seek-btn" onclick="fillAmountForPending(${item.id})">+ Nhập tiền</button>`
+              : `<strong>${Number(item.amount).toLocaleString('vi-VN')} ₫</strong>`;
             return `
               <tr>
                 <td class="num">${num}</td>
                 <td>${vidBtn}</td>
                 <td class="wrap-cell"><strong>${item.name}</strong>${item.alias ? ` (${item.alias})` : ''}${item.note ? `<br><span class="hint-text">${item.note}</span>` : ''}</td>
                 <td>${item.relation}</td>
-                <td class="text-right num"><strong>${Number(item.amount).toLocaleString('vi-VN')} ₫</strong></td>
+                <td class="text-right num">${amtCell}</td>
                 <td>${imgHtml}</td>
                 <td class="text-center"><button class="btn-icon" data-del-id="${item.id}">✕</button></td>
               </tr>`;
           })
           .join('');
       }
+
+      document.getElementById('recFilterStatus').addEventListener('change', render);
 
       document.getElementById('speedForm').addEventListener('submit', async function (e) {
         e.preventDefault();
@@ -823,23 +904,53 @@
         toast(`Đã lưu: ${name}`);
       });
 
-      document.getElementById('pillSpeedMode').addEventListener('click', function () {
-        this.classList.add('active');
-        document.getElementById('pillFormMode').classList.remove('active');
-        document.getElementById('speedSection').classList.remove('hidden');
-        document.getElementById('detailForm').classList.add('hidden');
-        if (activeSubMode === 'step') document.getElementById('stepName').focus();
-        else document.getElementById('speedLineInput').focus();
-      });
-      document.getElementById('pillFormMode').addEventListener('click', function () {
-        this.classList.add('active');
-        document.getElementById('pillSpeedMode').classList.remove('active');
-        document.getElementById('detailForm').classList.remove('hidden');
-        document.getElementById('speedSection').classList.add('hidden');
-        if (isPinEnabled) {
-          document.getElementById('recRelation').value = document.getElementById('pinnedRelationInput').value;
+      function switchMainMode(mode) {
+        document.getElementById('pillCheckinMode').classList.toggle('active', mode === 'checkin');
+        document.getElementById('pillSpeedMode').classList.toggle('active', mode === 'speed');
+        document.getElementById('pillFormMode').classList.toggle('active', mode === 'detail');
+        document.getElementById('checkinForm').classList.toggle('hidden', mode !== 'checkin');
+        document.getElementById('speedSection').classList.toggle('hidden', mode !== 'speed');
+        document.getElementById('detailForm').classList.toggle('hidden', mode !== 'detail');
+        if (mode === 'checkin') document.getElementById('checkinName').focus();
+        else if (mode === 'speed') {
+          if (activeSubMode === 'step') document.getElementById('stepName').focus();
+          else document.getElementById('speedLineInput').focus();
+        } else {
+          if (isPinEnabled) {
+            document.getElementById('recRelation').value = document.getElementById('pinnedRelationInput').value;
+          }
+          document.getElementById('recName').focus();
         }
-        document.getElementById('recName').focus();
+      }
+
+      document.getElementById('pillCheckinMode').addEventListener('click', () => switchMainMode('checkin'));
+      document.getElementById('pillSpeedMode').addEventListener('click', () => switchMainMode('speed'));
+      document.getElementById('pillFormMode').addEventListener('click', () => switchMainMode('detail'));
+
+      // Check-in Mode submit (Chưa bóc phong bì - chưa có tiền)
+      document.getElementById('checkinForm').addEventListener('submit', async function (e) {
+        e.preventDefault();
+        const name = document.getElementById('checkinName').value.trim();
+        if (!name) return;
+        const relation = isPinEnabled
+          ? (document.getElementById('pinnedRelationInput').value.trim() || 'Khách mời')
+          : 'Khách mời';
+        const note = document.getElementById('checkinNote').value.trim();
+        await addItem({
+          name,
+          relation,
+          alias: '',
+          amount: 0,
+          pendingAmount: true,
+          eventType: document.getElementById('speedEventType').value,
+          note,
+          timestamp: new Date().toISOString(),
+          photoDataUrl: ''
+        });
+        e.target.reset();
+        document.getElementById('checkinName').focus();
+        await render();
+        toast(`Đã tiếp nhận: ${name} (Chờ kiểm tiền)`);
       });
 
       document.getElementById('btnStartCam').addEventListener('click', startCamera);
@@ -885,12 +996,15 @@
       });
 
       document.getElementById('btnMergeToMain').addEventListener('click', async () => {
-        const list = await getAllItems();
-        if (list.length === 0) return toast('Chưa có dữ liệu để đổ vào Lịch Sử.', true);
-        if (!confirm(`Đổ ${list.length} phong bì (chiều Họ đi tôi) vào Sổ Chính?`)) return;
+        const all = await getAllItems();
+        const ready = all.filter((x) => !x.pendingAmount);
+        const pending = all.filter((x) => x.pendingAmount);
+        if (ready.length === 0) return toast('Chưa có phong bì nào đã kiểm tiền để đổ vào Lịch Sử.', true);
+        const warnText = pending.length > 0 ? ` (Sẽ giữ lại ${pending.length} phong bì đang Chờ kiểm tiền)` : '';
+        if (!confirm(`Đổ ${ready.length} phong bì đã kiểm tiền vào Sổ Chính?${warnText}`)) return;
 
         const today = new Date().toISOString().slice(0, 10);
-        list.slice().reverse().forEach((item) => {
+        for (const item of ready.slice().reverse()) {
           window.LedgerStore.addOrUpdateTransaction({
             name: item.name,
             relation: item.relation,
@@ -908,10 +1022,10 @@
               item.videoOffsetLabel ? `[Video ${item.videoId} @ ${item.videoOffsetLabel}]` : ''
             ].filter(Boolean).join(' ')
           });
-        });
-        await clearItems();
+          await deleteItem(item.id);
+        }
         await render();
-        toast(`Đã đổ ${list.length} phong bì vào Sổ Chính!`);
+        toast(`Đã đổ ${ready.length} phong bì vào Sổ Chính!`);
       });
 
       render();
