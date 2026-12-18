@@ -2,6 +2,12 @@
 
 Tất cả các thay đổi đáng chú ý của dự án **SuperEventLedger** được ghi nhận tại đây.
 
+## [0.6.0] - 2026-12-18
+### Added
+- **Tự động lưu Video liên tục vào IndexedDB mỗi 2 giây** trong khi quay (`reception.html`), tránh mất video khi lỡ F5 hoặc sự cố trình duyệt, kèm cảnh báo `beforeunload` nếu đang quay.
+- Tự động khôi phục nút tải Video gần nhất từ IndexedDB khi tải lại trang.
+- Thêm **khung cảnh báo nhớ lưu video & nút xanh lá `💾 Lưu Video giám sát về máy (.webm)`** cố định ở đáy cột nhập liệu (bấm 1 chạm để dừng quay và tải thẳng file `.webm` về máy).
+
 ## [0.5.9] - 2026-12-18
 ### Added
 - **Tự động quay Video giám sát song song khi bật Camera** (`chkAutoRecordVideo` mặc định Bật) trong `reception.html`.

@@ -260,6 +260,16 @@
           </div>
           <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;margin-top:8px;">Chụp Cam & Lưu chi tiết</button>
         </form>
+
+        <!-- Thanh cảnh báo & Nút Xanh Lá Lưu Video (luôn hiện ở đáy cột trái) -->
+        <div id="videoSaveDock" style="margin-top:auto;padding-top:8px;border-top:1px solid var(--border);flex-shrink:0;">
+          <div id="videoWarnText" style="font-size:11.5px;color:var(--warn-color);margin-bottom:6px;line-height:1.35;">
+            ⚠ Lưu ý: Video đang được tự lưu tạm vào bộ nhớ trình duyệt. Hãy bấm nút xanh bên dưới để tải file gốc về máy cho an toàn!
+          </div>
+          <button id="btnGreenSaveVideo" type="button" class="btn btn-sm" style="width:100%;padding:8px 10px;background:#16a34a;color:#fff;font-weight:700;font-size:12.5px;">
+            💾 Lưu Video giám sát về máy (.webm)
+          </button>
+        </div>
       </section>
 
       <!-- Cột phải: Danh sách đã chụp -->
@@ -380,6 +390,11 @@
       async function clearItems() { return dbTx(STORE_ENV, 'readwrite', (s) => s.clear()); }
       async function saveVideoBlob(videoId, blob) { return dbTx(STORE_VID, 'readwrite', (s) => s.put({ id: videoId, blob, createdAt: new Date().toISOString() })); }
       async function getVideoBlob(videoId) { return dbTx(STORE_VID, 'readonly', (s) => s.get(videoId)); }
+      async function getLatestVideoRecord() {
+        const all = await dbTx(STORE_VID, 'readonly', (s) => s.getAll());
+        if (!all || all.length === 0) return null;
+        return all[all.length - 1];
+      }
 
       let editingPendingId = null;
 
@@ -473,7 +488,12 @@
           : 'video/webm';
         mediaRecorder = new MediaRecorder(camStream, { mimeType });
         mediaRecorder.ondataavailable = (e) => {
-          if (e.data && e.data.size > 0) recordedChunks.push(e.data);
+          if (e.data && e.data.size > 0) {
+            recordedChunks.push(e.data);
+            // Continuous auto-save to IndexedDB every chunk so no video is lost on accidental refresh/crash
+            const partialBlob = new Blob(recordedChunks, { type: mimeType });
+            saveVideoBlob(currentVideoId, partialBlob).catch(() => {});
+          }
         };
         mediaRecorder.onstop = async () => {
           const blob = new Blob(recordedChunks, { type: mimeType });
@@ -482,10 +502,16 @@
           if (lastVideoUrl) URL.revokeObjectURL(lastVideoUrl);
           lastVideoUrl = URL.createObjectURL(blob);
           document.getElementById('btnDownloadLastVideo').classList.remove('hidden');
+          document.getElementById('videoWarnText').innerHTML = '✅ <strong>Video đã lưu an toàn vào bộ nhớ!</strong> Bấm nút xanh để tải file <code>.webm</code> về máy.';
+          document.getElementById('btnGreenSaveVideo').textContent = '💾 Tải Video giám sát về máy (.webm)';
+          if (pendingAutoDownloadOnStop) {
+            pendingAutoDownloadOnStop = false;
+            triggerDownloadLastVideo();
+          }
           toast('Đã lưu Video Record vào bộ nhớ máy!');
         };
 
-        mediaRecorder.start(1000);
+        mediaRecorder.start(2000);
         recStartTimeMs = Date.now();
         const timerEl = document.getElementById('camRecTimer');
         timerEl.classList.remove('hidden');
@@ -497,8 +523,28 @@
         const btn = document.getElementById('btnToggleRec');
         btn.textContent = 'Dừng Quay Video';
         btn.classList.add('text-danger');
-        toast('Đang quay Video toàn bộ quá trình...');
+        document.getElementById('videoWarnText').innerHTML = '🔴 <strong>Đang quay & tự động lưu từng đoạn vào bộ nhớ...</strong> Nhớ bấm nút xanh để tải file về máy khi xong!';
+        document.getElementById('btnGreenSaveVideo').textContent = '⏹ Dừng quay & Tải Video về máy (.webm)';
+        toast('Đang quay Video & tự lưu liên tục...');
       }
+
+      let pendingAutoDownloadOnStop = false;
+
+      function triggerDownloadLastVideo() {
+        if (!lastVideoUrl) return toast('Chưa có Video nào được quay.', true);
+        const a = document.createElement('a');
+        a.href = lastVideoUrl;
+        a.download = `SuperEventLedger-Video-${new Date().toISOString().slice(0, 10)}.webm`;
+        a.click();
+        toast('Đang tải file Video (.webm) về máy!');
+      }
+
+      window.addEventListener('beforeunload', (e) => {
+        if (mediaRecorder && mediaRecorder.state === 'recording') {
+          e.preventDefault();
+          e.returnValue = '';
+        }
+      });
 
       function stopVideoRecording() {
         if (recTimerInterval) {
@@ -519,12 +565,21 @@
         else startVideoRecording();
       });
 
-      document.getElementById('btnDownloadLastVideo').addEventListener('click', () => {
-        if (!lastVideoUrl) return;
-        const a = document.createElement('a');
-        a.href = lastVideoUrl;
-        a.download = `SuperEventLedger-Video-${new Date().toISOString().slice(0, 10)}.webm`;
-        a.click();
+      document.getElementById('btnDownloadLastVideo').addEventListener('click', triggerDownloadLastVideo);
+
+      document.getElementById('btnGreenSaveVideo').addEventListener('click', async () => {
+        if (mediaRecorder && mediaRecorder.state === 'recording') {
+          pendingAutoDownloadOnStop = true;
+          stopVideoRecording();
+          return;
+        }
+        if (!lastVideoUrl) {
+          const latest = await getLatestVideoRecord();
+          if (latest && latest.blob) {
+            lastVideoUrl = URL.createObjectURL(latest.blob);
+          }
+        }
+        triggerDownloadLastVideo();
       });
 
       function captureWithTimeMark(labelLine) {
@@ -1096,6 +1151,15 @@
         await render();
         toast(`Đã đổ ${ready.length} phong bì vào Sổ Chính!`);
       });
+
+      // Restore latest saved video from IndexedDB on load
+      getLatestVideoRecord().then((latest) => {
+        if (latest && latest.blob) {
+          lastVideoUrl = URL.createObjectURL(latest.blob);
+          document.getElementById('btnDownloadLastVideo').classList.remove('hidden');
+          document.getElementById('videoWarnText').innerHTML = '✅ <strong>Đã tìm thấy Video lưu trong bộ nhớ!</strong> Nhớ tải về máy để lưu trữ lâu dài.';
+        }
+      }).catch(() => {});
 
       render();
     })();
