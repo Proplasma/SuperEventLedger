@@ -16,7 +16,17 @@
     .pin-bar { background: var(--surface-alt); border: 1px solid var(--border); border-radius: 6px; padding: 10px; margin-bottom: 12px; }
     .pin-row { display: flex; gap: 6px; align-items: center; margin-top: 4px; }
     .pin-row input { flex: 1; padding: 6px 9px; border: 1px solid var(--border); border-radius: 5px; background: var(--surface); color: var(--text); font-size: 13px; }
-    .speed-input { width: 100%; padding: 11px 12px; font-size: 15px; font-family: "JetBrains Mono", monospace; border: 2px solid var(--gh-link, var(--accent)); border-radius: 6px; background: var(--surface-alt); color: var(--text); outline: none; }
+    .speed-input { width: 100%; padding: 11px 12px; font-size: 15px; font-family: "JetBrains Mono", monospace; border: 2px solid var(--gh-link, var(--accent)); border-radius: 6px; background: var(--surface-alt); color: var(--text); outline: none; transition: border-color 0.15s, box-shadow 0.15s; }
+    .step-grid { display: grid; grid-template-columns: 1.2fr 1fr 1.2fr; gap: 8px; }
+    .step-input { width: 100%; padding: 10px 10px; font-size: 14px; font-family: "JetBrains Mono", monospace; border: 1.5px solid var(--border); border-radius: 6px; background: var(--surface-alt); color: var(--text); outline: none; transition: border-color 0.15s, box-shadow 0.15s; }
+    input:hover, select:hover, .speed-input:hover, .step-input:hover,
+    input:focus, select:focus, .speed-input:focus, .step-input:focus {
+      border-color: #22c55e !important;
+      box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.25);
+    }
+    .live-preview-bar { margin-top: 8px; padding: 7px 10px; border-radius: 6px; background: var(--surface-alt); border: 1px dashed var(--border); font-family: "JetBrains Mono", monospace; font-size: 12.5px; color: #3fb950; }
+    .guide-box { margin-top: 10px; padding: 9px 11px; border-radius: 6px; background: var(--surface-alt); border: 1px solid var(--border); font-size: 12px; color: var(--text-muted); line-height: 1.55; }
+    .guide-box strong { color: var(--text); }
     .thumb-img { width: 52px; height: 39px; object-fit: cover; border-radius: 4px; border: 1px solid var(--border); cursor: pointer; }
     .mode-pills { display: flex; gap: 6px; margin-bottom: 12px; }
     .mode-pill { flex: 1; padding: 7px 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface-alt); color: var(--text-muted); font-weight: 600; font-size: 12.5px; cursor: pointer; text-align: center; }
@@ -97,26 +107,55 @@
           <img id="fallbackPreviewImg" style="max-height:100px;border-radius:6px;border:1px solid var(--border);" alt="Ảnh đã chọn" />
         </div>
 
-        <!-- MODE 1: Nhập chuỗi 1 dòng siêu tốc -->
-        <form id="speedForm" style="margin-top:12px;">
-          <div class="form-group">
-            <label for="speedLineInput">Gõ nhanh (ngăn cách bằng <strong>2 dấu cách</strong> hoặc <code>|</code>): <code>Tên  300k  ghi chú</code></label>
-            <input
-              id="speedLineInput"
-              class="speed-input"
-              type="text"
-              placeholder="vd: Đô  300k  cùng phòng"
-              autocomplete="off"
-              required
-            />
+        <!-- MODE 1: Nhập siêu tốc (Song song: 1 dòng HOẶC Enter từng ô) -->
+        <div id="speedSection" style="margin-top:12px;">
+          <div style="display:flex;gap:6px;margin-bottom:8px;">
+            <button id="subPillStep" type="button" class="mode-pill active" style="padding:5px 8px;font-size:12px;">Enter nối tiếp (Tên ↵ Tiền ↵ Ghi chú)</button>
+            <button id="subPillLine" type="button" class="mode-pill" style="padding:5px 8px;font-size:12px;">1 dòng (2 Space / |)</button>
           </div>
-          <div class="quick-amounts" style="margin-bottom:10px;">
-            <button type="button" class="chip-amount" onclick="appendAmt('200k')">+200k</button>
-            <button type="button" class="chip-amount" onclick="appendAmt('300k')">+300k</button>
-            <button type="button" class="chip-amount" onclick="appendAmt('500k')">+500k</button>
-            <button type="button" class="chip-amount" onclick="appendAmt('1tr')">+1tr</button>
-            <button type="button" class="chip-amount" onclick="appendAmt('2tr')">+2tr</button>
+
+          <!-- Kiểu A: Enter nối tiếp 3 ô -->
+          <form id="stepForm">
+            <div class="step-grid">
+              <div>
+                <label for="stepName" style="font-size:11.5px;color:var(--text-muted);">1. Tên (↵)</label>
+                <input id="stepName" class="step-input" type="text" placeholder="Đô" autocomplete="off" />
+              </div>
+              <div>
+                <label for="stepAmount" style="font-size:11.5px;color:var(--text-muted);">2. Số tiền (↵)</label>
+                <input id="stepAmount" class="step-input" type="text" placeholder="100k" autocomplete="off" />
+              </div>
+              <div>
+                <label for="stepNote" style="font-size:11.5px;color:var(--text-muted);">3. Ghi chú (↵ Lưu)</label>
+                <input id="stepNote" class="step-input" type="text" placeholder="Tiền mặt" autocomplete="off" />
+              </div>
+            </div>
+            <div id="stepLivePreview" class="live-preview-bar">Xem trước: — | — | Tiền mặt</div>
+          </form>
+
+          <!-- Kiểu B: 1 dòng duy nhất -->
+          <form id="speedForm" class="hidden">
+            <div class="form-group">
+              <label for="speedLineInput">Gõ nhanh (ngăn cách <strong>2 dấu cách</strong> hoặc <code>|</code>): <code>Tên  300k  ghi chú</code></label>
+              <input
+                id="speedLineInput"
+                class="speed-input"
+                type="text"
+                placeholder="vd: Đô  300k  cùng phòng"
+                autocomplete="off"
+              />
+            </div>
+          </form>
+
+          <div class="quick-amounts" style="margin:10px 0;">
+            <button type="button" class="chip-amount" onclick="appendAmt('200k')">200k</button>
+            <button type="button" class="chip-amount" onclick="appendAmt('300k')">300k</button>
+            <button type="button" class="chip-amount" onclick="appendAmt('500k')">500k</button>
+            <button type="button" class="chip-amount" onclick="appendAmt('1tr')">1tr</button>
+            <button type="button" class="chip-amount" onclick="appendAmt('2tr')">2tr</button>
+            <button type="button" class="chip-amount" onclick="appendAmt('5tr')">5tr</button>
           </div>
+
           <div class="form-group" style="margin-bottom:10px;">
             <label for="speedEventType">Dịp sự kiện</label>
             <select id="speedEventType">
@@ -126,10 +165,18 @@
               <option value="Hiếu / Giỗ">Hiếu / Giỗ</option>
             </select>
           </div>
-          <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;padding:10px;font-size:14px;">
+
+          <button id="btnSpeedSaveNow" type="button" class="btn btn-primary" style="width:100%;justify-content:center;padding:10px;font-size:14px;">
             Chụp Cam & Lưu ngay (Enter)
           </button>
-        </form>
+
+          <div class="guide-box">
+            <strong>Hướng dẫn thao tác nhanh:</strong><br/>
+            • <strong>Kiểu Enter nối tiếp:</strong> Gõ <code>Đô</code> → nhấn <strong>Enter</strong> (tự nhảy sang ô Tiền) → gõ <code>100k</code> → nhấn <strong>Enter</strong> (tự đổi thành <code>100.000</code> và nhảy sang Ghi chú) → gõ <code>Tiền mặt</code> (hoặc bỏ trống) → nhấn <strong>Enter</strong> để <strong>Chụp & Lưu</strong>.<br/>
+            • <strong>Kiểu 1 dòng:</strong> Gõ <code>Đô  100k  Tiền mặt</code> (ngăn cách bằng <strong>2 dấu cách</strong> hoặc <code>|</code>) → nhấn <strong>Enter</strong>.<br/>
+            • <strong>Sửa nhanh tiền:</strong> Nếu lỡ gõ sai số tiền, bấm trực tiếp các nút <code>200k</code>, <code>300k</code>... ở trên để <strong>thay thế ngay</strong> số tiền cũ.
+          </div>
+        </div>
 
         <!-- MODE 2: Nhập từng ô chi tiết -->
         <form id="detailForm" class="hidden" style="margin-top:12px;">
@@ -524,11 +571,130 @@
         };
       }
 
+      let activeSubMode = 'step'; // 'step' | 'line'
+
+      function updateStepPreview() {
+        const n = document.getElementById('stepName').value.trim() || '—';
+        const rawAmt = document.getElementById('stepAmount').value.trim();
+        const amtNum = rawAmt ? parseAmount(rawAmt) : 0;
+        const amtText = amtNum > 0 ? amtNum.toLocaleString('vi-VN') : (rawAmt || '—');
+        const note = document.getElementById('stepNote').value.trim() || 'Tiền mặt';
+        document.getElementById('stepLivePreview').textContent = `Xem trước: ${n} | ${amtText} | ${note}`;
+      }
+
+      ['stepName', 'stepAmount', 'stepNote'].forEach((id) => {
+        document.getElementById(id).addEventListener('input', updateStepPreview);
+      });
+
+      // Step-by-step Enter navigation: Name -> Amount (auto-format 100k -> 100.000) -> Note -> Save!
+      document.getElementById('stepName').addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          if (!this.value.trim()) return toast('Vui lòng nhập Tên khách.', true);
+          document.getElementById('stepAmount').focus();
+          document.getElementById('stepAmount').select();
+        }
+      });
+
+      document.getElementById('stepAmount').addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          const amt = parseAmount(this.value);
+          if (!amt) return toast('Số tiền không hợp lệ (vd: 100k, 300k, 1tr).', true);
+          this.value = amt.toLocaleString('vi-VN');
+          updateStepPreview();
+          document.getElementById('stepNote').focus();
+          document.getElementById('stepNote').select();
+        }
+      });
+
+      document.getElementById('stepNote').addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          submitStepForm();
+        }
+      });
+
+      async function submitStepForm() {
+        const nameRaw = document.getElementById('stepName').value.trim();
+        const amtRaw = document.getElementById('stepAmount').value.trim();
+        const noteRaw = document.getElementById('stepNote').value.trim() || 'Tiền mặt';
+        if (!nameRaw) {
+          document.getElementById('stepName').focus();
+          return toast('Vui lòng nhập Tên khách.', true);
+        }
+        const amount = parseAmount(amtRaw);
+        if (!amount) {
+          document.getElementById('stepAmount').focus();
+          return toast('Số tiền không hợp lệ.', true);
+        }
+        let name = nameRaw;
+        let relation = isPinEnabled
+          ? (document.getElementById('pinnedRelationInput').value.trim() || 'Khách mời')
+          : 'Khách mời';
+        let alias = '';
+        const paren = /^(.+?)\(([^)]+)\)$/.exec(name);
+        if (paren) {
+          name = paren[1].trim();
+          const parts = paren[2].split(/\s+-\s+/);
+          relation = (parts[0] || relation).trim();
+          alias = parts.slice(1).join(' - ').trim();
+        }
+        const cap = captureWithTimeMark(`${name} · ${(amount / 1000)}k`);
+        await addItem({
+          name,
+          relation,
+          alias,
+          amount,
+          eventType: document.getElementById('speedEventType').value,
+          note: noteRaw,
+          ...cap
+        });
+        document.getElementById('stepName').value = '';
+        document.getElementById('stepAmount').value = '';
+        document.getElementById('stepNote').value = '';
+        updateStepPreview();
+        document.getElementById('stepName').focus();
+        await render();
+        toast(`Đã lưu: ${name} (${amount.toLocaleString('vi-VN')}đ)${cap.videoOffsetLabel ? ' · Video ' + cap.videoOffsetLabel : ''}`);
+      }
+
+      document.getElementById('subPillStep').addEventListener('click', function () {
+        activeSubMode = 'step';
+        this.classList.add('active');
+        document.getElementById('subPillLine').classList.remove('active');
+        document.getElementById('stepForm').classList.remove('hidden');
+        document.getElementById('speedForm').classList.add('hidden');
+        document.getElementById('stepName').focus();
+      });
+
+      document.getElementById('subPillLine').addEventListener('click', function () {
+        activeSubMode = 'line';
+        this.classList.add('active');
+        document.getElementById('subPillStep').classList.remove('active');
+        document.getElementById('speedForm').classList.remove('hidden');
+        document.getElementById('stepForm').classList.add('hidden');
+        document.getElementById('speedLineInput').focus();
+      });
+
+      document.getElementById('btnSpeedSaveNow').addEventListener('click', () => {
+        if (activeSubMode === 'step') submitStepForm();
+        else document.getElementById('speedForm').requestSubmit();
+      });
+
       window.appendAmt = function (amtToken) {
+        if (activeSubMode === 'step') {
+          const amtNum = parseAmount(amtToken);
+          const inp = document.getElementById('stepAmount');
+          inp.value = amtNum.toLocaleString('vi-VN');
+          updateStepPreview();
+          document.getElementById('stepNote').focus();
+          return;
+        }
         const inp = document.getElementById('speedLineInput');
         const cur = inp.value.trim();
         if (!cur) { inp.focus(); return; }
-        const sep = cur.includes('|') ? '|' : '  ';
+        const sep = cur.includes('|') ? ' | ' : '  ';
         const parts = cur.split(/\s*\|\s*|\s{2,}/).map((p) => p.trim()).filter(Boolean);
         if (parts.length >= 2) {
           parts[1] = amtToken;
@@ -650,15 +816,16 @@
       document.getElementById('pillSpeedMode').addEventListener('click', function () {
         this.classList.add('active');
         document.getElementById('pillFormMode').classList.remove('active');
-        document.getElementById('speedForm').classList.remove('hidden');
+        document.getElementById('speedSection').classList.remove('hidden');
         document.getElementById('detailForm').classList.add('hidden');
-        document.getElementById('speedLineInput').focus();
+        if (activeSubMode === 'step') document.getElementById('stepName').focus();
+        else document.getElementById('speedLineInput').focus();
       });
       document.getElementById('pillFormMode').addEventListener('click', function () {
         this.classList.add('active');
         document.getElementById('pillSpeedMode').classList.remove('active');
         document.getElementById('detailForm').classList.remove('hidden');
-        document.getElementById('speedForm').classList.add('hidden');
+        document.getElementById('speedSection').classList.add('hidden');
         if (isPinEnabled) {
           document.getElementById('recRelation').value = document.getElementById('pinnedRelationInput').value;
         }

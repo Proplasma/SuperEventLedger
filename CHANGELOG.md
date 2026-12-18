@@ -2,6 +2,14 @@
 
 Tất cả các thay đổi đáng chú ý của dự án **SuperEventLedger** được ghi nhận tại đây.
 
+## [0.5.5] - 2026-12-18
+### Added
+- Bổ sung chế độ **Enter nối tiếp (`Tên ↵ Tiền ↵ Ghi chú ↵ Lưu`)** song song với chế độ 1 dòng trong `reception.html`:
+  - Tự chuẩn hóa số tiền (`100k` → `100.000`) và nhảy ô tự động khi nhấn `Enter`, kèm dòng xem trước `Đô | 100.000 | Tiền mặt`.
+  - Hiệu ứng **sáng viền màu xanh lá** khi rê chuột (`:hover`) hoặc con trỏ (`:focus`) vào từng ô nhập.
+  - Bấm nút tiền nhanh (`200k`..`5tr`) tự thay thế ngay số tiền cũ nếu lỡ gõ nhầm.
+  - Thêm hộp hướng dẫn thao tác nhanh trực tiếp trên giao diện.
+
 ## [0.5.4] - 2026-12-18
 ### Added
 - Nâng cấp trải nghiệm thực chiến cho `DevMode-SimulationLocal/reception.html`:
