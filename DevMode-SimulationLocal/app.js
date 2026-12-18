@@ -637,6 +637,59 @@
             .join('\n');
   }
 
+  // Event Budget Planner helpers (accessible from Analytics tab & Data menu)
+  function updatePlannerTotal() {
+    let total = 0;
+    plannerSelections.forEach((amt) => (total += Number(amt) || 0));
+    document.getElementById('plannerTotalAmount').textContent = formatVND(total);
+  }
+
+  function renderPlannerTable() {
+    const q = Store.removeVietnameseTones(document.getElementById('plannerSearchInput').value);
+    const inflationPct = Number(document.getElementById('inflationInput').value) || 0;
+    const chars = Store.getComputedCharacters().filter((c) => {
+      if (!q) return true;
+      return Store.removeVietnameseTones(`${c.name} ${c.relation} ${c.alias}`).includes(q);
+    });
+
+    const tbody = document.getElementById('plannerTableBody');
+    if (chars.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="5" class="text-center">Không có nhân vật phù hợp.</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = chars
+      .map((c) => {
+        const detail = Store.getPersonDetail(c.id, inflationPct);
+        const defaultAmt = detail && detail.suggestedMin ? detail.suggestedMin : 300000;
+        const isChecked = plannerSelections.has(c.id);
+        const currentAmt = isChecked ? plannerSelections.get(c.id) : defaultAmt;
+        const lastNote =
+          detail && detail.lastTheyToMe
+            ? `${formatVND(detail.lastTheyToMe.amount)} (${escapeHtml(detail.lastTheyToMe.date)})`
+            : 'Chưa có (mặc định 300k)';
+        return `
+          <tr>
+            <td class="text-center">
+              <input type="checkbox" data-planner-check="${escapeHtml(c.id)}" data-default-amt="${defaultAmt}" ${isChecked ? 'checked' : ''} />
+            </td>
+            <td><strong>${escapeHtml(c.name)}</strong>${c.alias ? ` <span class="hint-text">(${escapeHtml(c.alias)})</span>` : ''}</td>
+            <td>${escapeHtml(c.relation)}</td>
+            <td class="hint-text">${lastNote}</td>
+            <td class="text-right">
+              <input type="number" min="0" step="50000" data-planner-amt="${escapeHtml(c.id)}" value="${currentAmt}" ${isChecked ? '' : 'disabled'} style="width:120px;padding:4px 8px;border:1px solid var(--border);border-radius:5px;background:var(--surface-alt);color:var(--text);text-align:right;font-family:JetBrains Mono,monospace;" />
+            </td>
+          </tr>`;
+      })
+      .join('');
+    updatePlannerTotal();
+  }
+
+  function openPlannerModal() {
+    renderPlannerTable();
+    document.getElementById('plannerModal').classList.remove('hidden');
+  }
+
   // Theme & Parallel UI Style (Default: dark + github)
   const THEME_KEY = 'superEventLedger_theme_v1';
   const UI_STYLE_KEY = 'superEventLedger_uiStyle_v1';
@@ -695,7 +748,19 @@
     Logger.subscribe(renderDebugModal);
     renderDebugModal(Logger.getSnapshot());
     updateSyncBadge();
-    renderAll();
+
+    // Always bind Debug Modal first so error reporting works even if initial render throws
+    document.getElementById('btnOpenDebug').addEventListener('click', () => {
+      renderDebugModal(Logger.getSnapshot());
+      document.getElementById('debugModal').classList.remove('hidden');
+    });
+
+    try {
+      renderAll();
+    } catch (err) {
+      Logger.captureError('init.renderAll', err);
+      showToast('Lỗi khởi tạo giao diện: ' + err.message, true);
+    }
 
     if (Sync) {
       const cfg = Sync.loadConfig();
@@ -975,59 +1040,6 @@
       }
     });
 
-    // Event Budget Planner Modal (Dự toán cuối tuần)
-    function updatePlannerTotal() {
-      let total = 0;
-      plannerSelections.forEach((amt) => (total += Number(amt) || 0));
-      document.getElementById('plannerTotalAmount').textContent = formatVND(total);
-    }
-
-    function renderPlannerTable() {
-      const q = Store.removeVietnameseTones(document.getElementById('plannerSearchInput').value);
-      const inflationPct = Number(document.getElementById('inflationInput').value) || 0;
-      const chars = Store.getComputedCharacters().filter((c) => {
-        if (!q) return true;
-        return Store.removeVietnameseTones(`${c.name} ${c.relation} ${c.alias}`).includes(q);
-      });
-
-      const tbody = document.getElementById('plannerTableBody');
-      if (chars.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="5" class="text-center">Không có nhân vật phù hợp.</td></tr>';
-        return;
-      }
-
-      tbody.innerHTML = chars
-        .map((c) => {
-          const detail = Store.getPersonDetail(c.id, inflationPct);
-          const defaultAmt = detail && detail.suggestedMin ? detail.suggestedMin : 300000;
-          const isChecked = plannerSelections.has(c.id);
-          const currentAmt = isChecked ? plannerSelections.get(c.id) : defaultAmt;
-          const lastNote =
-            detail && detail.lastTheyToMe
-              ? `${formatVND(detail.lastTheyToMe.amount)} (${escapeHtml(detail.lastTheyToMe.date)})`
-              : 'Chưa có (mặc định 300k)';
-          return `
-            <tr>
-              <td class="text-center">
-                <input type="checkbox" data-planner-check="${escapeHtml(c.id)}" data-default-amt="${defaultAmt}" ${isChecked ? 'checked' : ''} />
-              </td>
-              <td><strong>${escapeHtml(c.name)}</strong>${c.alias ? ` <span class="hint-text">(${escapeHtml(c.alias)})</span>` : ''}</td>
-              <td>${escapeHtml(c.relation)}</td>
-              <td class="hint-text">${lastNote}</td>
-              <td class="text-right">
-                <input type="number" min="0" step="50000" data-planner-amt="${escapeHtml(c.id)}" value="${currentAmt}" ${isChecked ? '' : 'disabled'} style="width:120px;padding:4px 8px;border:1px solid var(--border);border-radius:5px;background:var(--surface-alt);color:var(--text);text-align:right;font-family:JetBrains Mono,monospace;" />
-              </td>
-            </tr>`;
-        })
-        .join('');
-      updatePlannerTotal();
-    }
-
-    function openPlannerModal() {
-      renderPlannerTable();
-      document.getElementById('plannerModal').classList.remove('hidden');
-    }
-
     document.getElementById('btnOpenPlanner').addEventListener('click', openPlannerModal);
     document.getElementById('btnClosePlannerModal').addEventListener('click', () => {
       document.getElementById('plannerModal').classList.add('hidden');
@@ -1057,12 +1069,6 @@
         plannerSelections.set(amtInput.dataset.plannerAmt, Number(amtInput.value) || 0);
         updatePlannerTotal();
       }
-    });
-
-    // Debug Modal
-    document.getElementById('btnOpenDebug').addEventListener('click', () => {
-      renderDebugModal(Logger.getSnapshot());
-      document.getElementById('debugModal').classList.remove('hidden');
     });
 
     // Sync Modal
