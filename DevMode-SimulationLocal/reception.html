@@ -188,15 +188,30 @@
           <img id="fallbackPreviewImg" style="max-height:70px;border-radius:5px;border:1px solid var(--border);" alt="Ảnh đã chọn" />
         </div>
 
-        <!-- MODE 1: Nhập siêu tốc (Song song: 1 dòng HOẶC Enter từng ô) -->
+        <!-- MODE 1: Nhập siêu tốc (Mặc định: 1 dòng 2 Space / |, phụ: Enter nối tiếp) -->
         <div id="speedSection">
           <div class="sub-pills">
-            <button id="subPillStep" type="button" class="mode-pill active">Enter nối tiếp (↵)</button>
-            <button id="subPillLine" type="button" class="mode-pill">1 dòng (2 Space / |)</button>
+            <button id="subPillLine" type="button" class="mode-pill active">1 dòng (2 Space / |)</button>
+            <button id="subPillStep" type="button" class="mode-pill">Enter nối tiếp (↵)</button>
           </div>
 
-          <!-- Kiểu A: Enter nối tiếp 3 ô -->
-          <form id="stepForm">
+          <!-- Kiểu B (Mặc định): 1 dòng duy nhất (tô cam rực khi đủ 2 Space) -->
+          <form id="speedForm">
+            <div class="speed-input-wrap" style="background:var(--surface-alt);border-radius:6px;">
+              <div id="speedLineBackdrop" class="speed-backdrop" aria-hidden="true"></div>
+              <input
+                id="speedLineInput"
+                class="speed-input"
+                type="text"
+                placeholder="Gõ: Đô  300k  cùng phòng (2 Space hoặc |)"
+                autocomplete="off"
+              />
+            </div>
+            <div id="lineLivePreview" class="live-preview-bar">Tách tự động: — | — | —</div>
+          </form>
+
+          <!-- Kiểu A (Phụ): Enter nối tiếp 3 ô -->
+          <form id="stepForm" class="hidden">
             <div class="step-grid">
               <div>
                 <label for="stepName">1. Tên (↵)</label>
@@ -212,21 +227,6 @@
               </div>
             </div>
             <div id="stepLivePreview" class="live-preview-bar">Xem trước: — | — | Tiền mặt</div>
-          </form>
-
-          <!-- Kiểu B: 1 dòng duy nhất (tô xanh dương khi đủ 2 Space) -->
-          <form id="speedForm" class="hidden">
-            <div class="speed-input-wrap" style="background:var(--surface-alt);border-radius:6px;">
-              <div id="speedLineBackdrop" class="speed-backdrop" aria-hidden="true"></div>
-              <input
-                id="speedLineInput"
-                class="speed-input"
-                type="text"
-                placeholder="Gõ: Đô  300k  cùng phòng (2 Space hoặc |)"
-                autocomplete="off"
-              />
-            </div>
-            <div id="lineLivePreview" class="live-preview-bar">Tách tự động: — | — | —</div>
           </form>
 
           <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;margin:7px 0;">
@@ -742,7 +742,7 @@
         };
       }
 
-      let activeSubMode = 'step'; // 'step' | 'line'
+      let activeSubMode = 'line'; // 'line' (default) | 'step'
 
       function updateStepPreview() {
         const n = document.getElementById('stepName').value.trim() || '—';
