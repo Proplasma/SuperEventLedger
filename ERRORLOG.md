@@ -13,3 +13,10 @@ Ghi chép lại các lỗi thực tế đã gặp trong quá trình phát triể
   1. Đưa `openPlannerModal`, `renderPlannerTable`, `updatePlannerTotal` ra scope ngoài của `app.js`.
   2. Gắn sự kiện cho nút `btnOpenDebug` ngay đầu `init()` và bọc `renderAll()` trong `try/catch`.
 - **Quy tắc phòng tránh**: Luôn khai báo các hàm modal/handler ở scope module; luôn bind `AppLogger` và nút `Log` trước khi thực thi bất kỳ hàm render nào; chạy smoke test DOM trước khi push.
+
+---
+
+## [ERR-002] Trang `reception.html` bị đơ do khai báo trùng `const amtCell` (2026-12-18)
+- **Triệu chứng**: Toàn bộ nút trên `reception.html` không tương tác được.
+- **Nguyên nhân gốc rễ**: Lặp dòng `const amtCell = ...` 2 lần trong `render()` gây `SyntaxError: Identifier 'amtCell' has already been declared`, khiến toàn bộ `<script>` nội tuyến không thể thực thi.
+- **Cách đã sửa**: Xóa dòng khai báo trùng và bổ sung kiểm tra cú pháp `node -c` cho cả `<script>` nội tuyến trong file `.html` trước khi push.
