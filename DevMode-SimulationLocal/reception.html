@@ -99,6 +99,21 @@
           <button id="pillFormMode" type="button" class="mode-pill">Nhập từng ô</button>
         </div>
 
+        <!-- Ghim Mối Quan Hệ (luôn nằm ngay trên ô nhập tên) -->
+        <div class="pin-bar">
+          <div class="pin-row">
+            <input id="pinnedRelationInput" type="text" value="Đồng nghiệp" placeholder="Nhóm quan hệ..." />
+            <button id="btnPinToggle" type="button" class="btn btn-secondary btn-sm" style="padding:4px 8px;font-size:11px;">Ghim: Bật</button>
+          </div>
+          <div class="pin-chips">
+            <button type="button" class="chip-amount" onclick="setPinnedRel('Đồng nghiệp')">Đồng nghiệp</button>
+            <button type="button" class="chip-amount" onclick="setPinnedRel('Bạn Bè Cấp 3')">Cấp 3</button>
+            <button type="button" class="chip-amount" onclick="setPinnedRel('Đồng Niên')">Đồng Niên</button>
+            <button type="button" class="chip-amount" onclick="setPinnedRel('Họ hàng')">Họ hàng</button>
+            <button type="button" class="chip-amount" onclick="setPinnedRel('Hàng Xóm')">Hàng Xóm</button>
+          </div>
+        </div>
+
         <!-- MODE 0: Bàn Tiếp Nhận (Chưa bóc phong bì - chưa biết số tiền) -->
         <form id="checkinForm" class="hidden">
           <div class="form-group">
@@ -113,21 +128,6 @@
             Ghi nhận tiếp nhận (Chưa bóc)
           </button>
         </form>
-
-        <!-- Ghim Mối Quan Hệ -->
-        <div class="pin-bar">
-          <div class="pin-row">
-            <input id="pinnedRelationInput" type="text" value="Đồng nghiệp" placeholder="Nhóm quan hệ..." />
-            <button id="btnPinToggle" type="button" class="btn btn-secondary btn-sm" style="padding:4px 8px;font-size:11px;">Ghim: Bật</button>
-          </div>
-          <div class="pin-chips">
-            <button type="button" class="chip-amount" onclick="setPinnedRel('Đồng nghiệp')">Đồng nghiệp</button>
-            <button type="button" class="chip-amount" onclick="setPinnedRel('Bạn Bè Cấp 3')">Cấp 3</button>
-            <button type="button" class="chip-amount" onclick="setPinnedRel('Đồng Niên')">Đồng Niên</button>
-            <button type="button" class="chip-amount" onclick="setPinnedRel('Họ hàng')">Họ hàng</button>
-            <button type="button" class="chip-amount" onclick="setPinnedRel('Hàng Xóm')">Hàng Xóm</button>
-          </div>
-        </div>
 
         <!-- Live Camera Viewfinder -->
         <div class="cam-box">
