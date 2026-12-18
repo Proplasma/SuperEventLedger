@@ -36,7 +36,26 @@
     .pin-chips { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 5px; }
     .pin-chips .chip-amount { padding: 2px 6px; font-size: 11px; }
 
-    .speed-input { width: 100%; padding: 8px 10px; font-size: 13.5px; font-family: "JetBrains Mono", monospace; border: 2px solid var(--gh-link, var(--accent)); border-radius: 6px; background: var(--surface-alt); color: var(--text); outline: none; transition: border-color 0.15s, box-shadow 0.15s; }
+    .speed-input-wrap { position: relative; width: 100%; }
+    .speed-backdrop {
+      position: absolute; inset: 0; pointer-events: none; z-index: 1;
+      padding: 8px 10px; font-size: 13.5px; font-family: "JetBrains Mono", monospace;
+      line-height: 1.4; border: 2px solid transparent; border-radius: 6px;
+      color: var(--text); white-space: pre; overflow: hidden;
+    }
+    .speed-backdrop .space-hit {
+      background: rgba(59, 130, 246, 0.45);
+      border-bottom: 2px solid #3b82f6;
+      border-radius: 2px;
+    }
+    .speed-input {
+      position: relative; z-index: 2; width: 100%; padding: 8px 10px;
+      font-size: 13.5px; font-family: "JetBrains Mono", monospace; line-height: 1.4;
+      border: 2px solid var(--gh-link, var(--accent)); border-radius: 6px;
+      background: transparent; color: transparent; caret-color: var(--text);
+      outline: none; transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .speed-input::placeholder { color: var(--text-muted); }
     .step-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, 1.15fr); gap: 6px; }
     .step-grid > div { min-width: 0; }
     .step-grid label { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 2px; font-size: 11px; color: var(--text-muted); }
@@ -185,15 +204,19 @@
             <div id="stepLivePreview" class="live-preview-bar">Xem trước: — | — | Tiền mặt</div>
           </form>
 
-          <!-- Kiểu B: 1 dòng duy nhất -->
+          <!-- Kiểu B: 1 dòng duy nhất (tô xanh dương khi đủ 2 Space) -->
           <form id="speedForm" class="hidden">
-            <input
-              id="speedLineInput"
-              class="speed-input"
-              type="text"
-              placeholder="Gõ: Đô  300k  cùng phòng (2 Space hoặc |)"
-              autocomplete="off"
-            />
+            <div class="speed-input-wrap" style="background:var(--surface-alt);border-radius:6px;">
+              <div id="speedLineBackdrop" class="speed-backdrop" aria-hidden="true"></div>
+              <input
+                id="speedLineInput"
+                class="speed-input"
+                type="text"
+                placeholder="Gõ: Đô  300k  cùng phòng (2 Space hoặc |)"
+                autocomplete="off"
+              />
+            </div>
+            <div id="lineLivePreview" class="live-preview-bar">Tách tự động: — | — | —</div>
           </form>
 
           <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;margin:7px 0;">
@@ -843,12 +866,44 @@
         document.getElementById('stepName').focus();
       });
 
+      function updateLineBackdropAndPreview() {
+        const inp = document.getElementById('speedLineInput');
+        const backdrop = document.getElementById('speedLineBackdrop');
+        const preview = document.getElementById('lineLivePreview');
+        const val = inp.value || '';
+
+        const escaped = val
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;');
+        // Highlight 2+ consecutive spaces (or pipe |) in blue
+        backdrop.innerHTML = escaped.replace(/( {2,}|\|)/g, '<span class="space-hit">$1</span>');
+        backdrop.scrollLeft = inp.scrollLeft;
+
+        const cols = val.split(/\s*\|\s*|\s{2,}/).map((c) => c.trim()).filter(Boolean);
+        if (cols.length === 0) {
+          preview.textContent = 'Tách tự động: — | — | —';
+        } else {
+          const pName = cols[0] || '—';
+          const pAmtNum = cols[1] ? parseAmount(cols[1]) : 0;
+          const pAmt = pAmtNum > 0 ? pAmtNum.toLocaleString('vi-VN') + 'đ' : (cols[1] || '—');
+          const pNote = cols.slice(2).join(' · ') || 'Tiền mặt';
+          preview.textContent = `Tách tự động: ${pName} | ${pAmt} | ${pNote}`;
+        }
+      }
+
+      document.getElementById('speedLineInput').addEventListener('input', updateLineBackdropAndPreview);
+      document.getElementById('speedLineInput').addEventListener('scroll', () => {
+        document.getElementById('speedLineBackdrop').scrollLeft = document.getElementById('speedLineInput').scrollLeft;
+      });
+
       document.getElementById('subPillLine').addEventListener('click', function () {
         activeSubMode = 'line';
         this.classList.add('active');
         document.getElementById('subPillStep').classList.remove('active');
         document.getElementById('speedForm').classList.remove('hidden');
         document.getElementById('stepForm').classList.add('hidden');
+        updateLineBackdropAndPreview();
         document.getElementById('speedLineInput').focus();
       });
 
@@ -877,6 +932,7 @@
         } else {
           inp.value = cur + '  ' + amtToken;
         }
+        updateLineBackdropAndPreview();
         inp.focus();
       };
 
@@ -1005,6 +1061,7 @@
           const cap = captureWithTimeMark(`${parsed.name} · ${(parsed.amount / 1000)}k`);
           const res = await upsertMoneyCheckEntry({ ...parsed, cap });
           document.getElementById('speedLineInput').value = '';
+          updateLineBackdropAndPreview();
           document.getElementById('speedLineInput').focus();
           await render();
           toast(`Đã lưu: ${parsed.name} (${parsed.amount.toLocaleString('vi-VN')}đ)${res.matchedCheckin ? ' · Khớp tiếp nhận' : ''}${cap.videoOffsetLabel ? ' · Video ' + cap.videoOffsetLabel : ''}`);

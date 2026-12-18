@@ -2,6 +2,10 @@
 
 Tất cả các thay đổi đáng chú ý của dự án **SuperEventLedger** được ghi nhận tại đây.
 
+## [0.6.1] - 2026-12-18
+### Added
+- Tô sáng **màu xanh dương** trực tiếp lên các khoảng trắng đủ **2 lần Space (`  `)** (hoặc `|`) ngay bên trong ô nhập 1 dòng của `reception.html`, kèm dòng `Tách tự động` bên dưới để nhận biết tức thì khi gõ đủ dấu phân cách.
+
 ## [0.6.0] - 2026-12-18
 ### Added
 - **Tự động lưu Video liên tục vào IndexedDB mỗi 2 giây** trong khi quay (`reception.html`), tránh mất video khi lỡ F5 hoặc sự cố trình duyệt, kèm cảnh báo `beforeunload` nếu đang quay.
