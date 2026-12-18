@@ -474,6 +474,100 @@
     saveDb();
   }
 
+  function getAnalyticsSummary() {
+    const kpis = getGlobalKpis();
+    const chars = getComputedCharacters();
+    const outTxs = db.history.filter((h) => h.direction === 'ME_TO_THEY');
+    const inTxs = db.history.filter((h) => h.direction === 'THEY_TO_ME');
+
+    const avgOut = outTxs.length ? Math.round(kpis.totalMe / outTxs.length) : 0;
+    const avgIn = inTxs.length ? Math.round(kpis.totalThey / inTxs.length) : 0;
+    const recoveryRate = kpis.totalMe > 0 ? Math.round((kpis.totalThey / kpis.totalMe) * 100) : 0;
+
+    // Breakdown by relation (ME_TO_THEY & THEY_TO_ME)
+    const byRelationMap = new Map();
+    db.history.forEach((h) => {
+      const rel = h.relation || 'Khác';
+      if (!byRelationMap.has(rel)) {
+        byRelationMap.set(rel, { label: rel, outSum: 0, outCount: 0, inSum: 0, inCount: 0 });
+      }
+      const item = byRelationMap.get(rel);
+      if (h.direction === 'ME_TO_THEY') {
+        item.outSum += h.amount;
+        item.outCount += 1;
+      } else {
+        item.inSum += h.amount;
+        item.inCount += 1;
+      }
+    });
+    const byRelation = Array.from(byRelationMap.values()).sort((a, b) => b.outSum - a.outSum);
+
+    // Breakdown by eventType
+    const byEventMap = new Map();
+    db.history.forEach((h) => {
+      const ev = h.eventType || 'Khác';
+      if (!byEventMap.has(ev)) {
+        byEventMap.set(ev, { label: ev, outSum: 0, outCount: 0, inSum: 0, inCount: 0 });
+      }
+      const item = byEventMap.get(ev);
+      if (h.direction === 'ME_TO_THEY') {
+        item.outSum += h.amount;
+        item.outCount += 1;
+      } else {
+        item.inSum += h.amount;
+        item.inCount += 1;
+      }
+    });
+    const byEvent = Array.from(byEventMap.values()).sort((a, b) => b.outSum - a.outSum);
+
+    // Most frequent envelope amount (ME_TO_THEY)
+    const freqMap = new Map();
+    outTxs.forEach((h) => {
+      freqMap.set(h.amount, (freqMap.get(h.amount) || 0) + 1);
+    });
+    let topAmount = null;
+    let topAmountCount = 0;
+    freqMap.forEach((cnt, amt) => {
+      if (cnt > topAmountCount) {
+        topAmount = amt;
+        topAmountCount = cnt;
+      }
+    });
+
+    // Max / Min single outgoing
+    let maxOutTx = null;
+    outTxs.forEach((h) => {
+      if (!maxOutTx || h.amount > maxOutTx.amount) maxOutTx = h;
+    });
+
+    // Top spenders (characters where I spent the most)
+    const topOutChars = chars
+      .filter((c) => c.totalMeToThey > 0)
+      .slice()
+      .sort((a, b) => b.totalMeToThey - a.totalMeToThey)
+      .slice(0, 5);
+
+    // People who haven't reciprocated yet (totalMeToThey > 0 && totalTheyToMe === 0)
+    const unreciprocatedCount = chars.filter((c) => c.totalMeToThey > 0 && c.totalTheyToMe === 0).length;
+    const oweThemCount = chars.filter((c) => c.diff > 0).length;
+
+    return {
+      kpis,
+      avgOut,
+      avgIn,
+      recoveryRate,
+      byRelation,
+      byEvent,
+      topAmount,
+      topAmountCount,
+      outCount: outTxs.length,
+      maxOutTx,
+      topOutChars,
+      unreciprocatedCount,
+      oweThemCount
+    };
+  }
+
   global.LedgerStore = {
     removeVietnameseTones,
     addOrUpdateTransaction,
@@ -489,6 +583,7 @@
     exportJson,
     importJson,
     resetSeed,
-    clearAllData
+    clearAllData,
+    getAnalyticsSummary
   };
 })(window);

@@ -358,7 +358,142 @@
     renderQuickSearch();
     renderHistory();
     renderCharacters();
+    renderAnalytics();
     refreshDatalistNames();
+  }
+
+  function renderAnalytics() {
+    const container = document.getElementById('analyticsContent');
+    if (!container) return;
+    const a = Store.getAnalyticsSummary();
+    const totalOut = a.kpis.totalMe;
+
+    const relBars = a.byRelation.length
+      ? a.byRelation
+          .filter((r) => r.outSum > 0)
+          .map((r) => {
+            const pct = totalOut > 0 ? Math.round((r.outSum / totalOut) * 100) : 0;
+            return `
+              <div>
+                <div class="bar-row-head">
+                  <span><strong>${escapeHtml(r.label)}</strong> (${r.outCount} lượt)</span>
+                  <span>${formatVND(r.outSum)} (${pct}%)</span>
+                </div>
+                <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
+              </div>`;
+          })
+          .join('')
+      : '<p class="hint-text">Chưa có dữ liệu chi ra.</p>';
+
+    const evBars = a.byEvent.length
+      ? a.byEvent
+          .filter((ev) => ev.outSum > 0)
+          .map((ev) => {
+            const pct = totalOut > 0 ? Math.round((ev.outSum / totalOut) * 100) : 0;
+            return `
+              <div>
+                <div class="bar-row-head">
+                  <span><strong>${escapeHtml(ev.label)}</strong> (${ev.outCount} lượt)</span>
+                  <span>${formatVND(ev.outSum)} (${pct}%)</span>
+                </div>
+                <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
+              </div>`;
+          })
+          .join('')
+      : '<p class="hint-text">Chưa có dữ liệu chi ra.</p>';
+
+    const topCharsHtml = a.topOutChars.length
+      ? a.topOutChars
+          .map(
+            (c, idx) => `
+          <tr class="clickable-row" data-analytics-char="${escapeHtml(c.id)}">
+            <td>#${idx + 1}</td>
+            <td><strong>${escapeHtml(c.name)}</strong>${c.alias ? ` <span class="hint-text">(${escapeHtml(c.alias)})</span>` : ''}</td>
+            <td>${escapeHtml(c.relation)}</td>
+            <td class="text-center">${c.countMeToThey}</td>
+            <td class="text-right text-out"><strong>${formatVND(c.totalMeToThey)}</strong></td>
+          </tr>`
+          )
+          .join('')
+      : '<tr><td colspan="5" class="text-center">Chưa có dữ liệu.</td></tr>';
+
+    const insights = [];
+    if (totalOut > 0) {
+      insights.push(`🔥 Tổng cộng bạn đã <strong>"cháy ví" ${formatVND(totalOut)}</strong> qua <strong>${a.outCount} lượt</strong> đi phong bì/quà (trung bình <strong>${formatVND(a.avgOut)}/lượt</strong>).`);
+    }
+    if (a.byRelation.length > 0 && a.byRelation[0].outSum > 0) {
+      const topRel = a.byRelation[0];
+      const pct = totalOut > 0 ? Math.round((topRel.outSum / totalOut) * 100) : 0;
+      insights.push(`👥 Nhóm ngốn ví nhiều nhất là <strong>${escapeHtml(topRel.label)}</strong>: chiếm <strong>${pct}%</strong> tổng chi (${formatVND(topRel.outSum)}).`);
+    }
+    if (a.topAmount !== null) {
+      insights.push(`🧧 Mệnh giá bạn hay đi nhất là <strong>${formatVND(a.topAmount)}</strong> (${a.topAmountCount}/${a.outCount} lần).`);
+    }
+    if (a.maxOutTx) {
+      insights.push(`💸 Khoản chi đơn lẻ lớn nhất: <strong>${formatVND(a.maxOutTx.amount)}</strong> cho <strong>${escapeHtml(a.maxOutTx.name)}</strong> (${escapeHtml(a.maxOutTx.eventType)}).`);
+    }
+    if (a.unreciprocatedCount > 0) {
+      insights.push(`⏳ Hiện có <strong>${a.unreciprocatedCount} người</strong> bạn đã đi họ nhưng chưa có lượt họ đi lại mình (sắp tới có dịp sẽ dễ thu hồi dần!).`);
+    }
+    if (a.oweThemCount > 0) {
+      insights.push(`⚖️ Bạn đang cần đi lại cho <strong>${a.oweThemCount} người</strong> (họ đang đi bạn nhiều hơn).`);
+    }
+
+    container.innerHTML = `
+      <div class="summary-3col">
+        <div class="mini-stat">
+          <div class="mini-stat-label">🔥 Tổng "Cháy Ví" (Tôi đi họ)</div>
+          <div class="mini-stat-val text-out">${formatVND(totalOut)}</div>
+          <div class="hint-text">TB ${formatVND(a.avgOut)} / lượt</div>
+        </div>
+        <div class="mini-stat">
+          <div class="mini-stat-label">📥 Tỷ lệ đã thu hồi</div>
+          <div class="mini-stat-val text-in">${a.recoveryRate}%</div>
+          <div class="hint-text">Đã nhận ${formatVND(a.kpis.totalThey)}</div>
+        </div>
+        <div class="mini-stat">
+          <div class="mini-stat-label">🧧 Mức đi phổ biến nhất</div>
+          <div class="mini-stat-val">${a.topAmount !== null ? formatVND(a.topAmount) : '—'}</div>
+          <div class="hint-text">${a.topAmountCount}/${a.outCount} lượt đi</div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:14px;">
+        <h3 style="margin:0 0 6px;font-size:15px;">🧠 Nhận xét suy ra từ sổ của bạn</h3>
+        <ul class="insight-list">
+          ${insights.length ? insights.map((x) => `<li>${x}</li>`).join('') : '<li>Chưa đủ dữ liệu để phân tích.</li>'}
+        </ul>
+      </div>
+
+      <div class="analytics-grid">
+        <div class="card">
+          <h3 style="margin:0;font-size:15px;">👥 Cháy ví theo Nhóm Quan Hệ</h3>
+          <div class="bar-list">${relBars}</div>
+        </div>
+        <div class="card">
+          <h3 style="margin:0;font-size:15px;">🎉 Cháy ví theo Dịp / Sự Kiện</h3>
+          <div class="bar-list">${evBars}</div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:14px;">
+        <h3 style="margin:0 0 10px;font-size:15px;">🏆 Top Nhân Vật "Ngốn Ví" Nhất (Click để xem chi tiết)</h3>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Hạng</th>
+                <th>Nhân vật</th>
+                <th>Quan hệ</th>
+                <th class="text-center">Số lần mình đi</th>
+                <th class="text-right">Tổng mình đã đi</th>
+              </tr>
+            </thead>
+            <tbody>${topCharsHtml}</tbody>
+          </table>
+        </div>
+      </div>
+    `;
   }
 
   function refreshDatalistNames() {
@@ -604,6 +739,14 @@
       const jumpRow = e.target.closest('[data-jump-char]');
       if (jumpRow && activeTab === 'characters') {
         selectedCharId = jumpRow.dataset.jumpChar;
+        switchTab('quick-search');
+        renderQuickSearch();
+        return;
+      }
+
+      const analyticsRow = e.target.closest('[data-analytics-char]');
+      if (analyticsRow) {
+        selectedCharId = analyticsRow.dataset.analyticsChar;
         switchTab('quick-search');
         renderQuickSearch();
       }
