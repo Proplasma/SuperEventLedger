@@ -113,7 +113,7 @@ function setupSheets() {
     const histHeaders = [
       'Mã GD', 'Ngày', 'Mã NV', 'Tên', 'Quan hệ', 'Ghi chú NV',
       'Chiều', 'Dịp / Sự kiện', 'Hình thức', 'Mô tả quà',
-      'Giá trị (VNĐ)', 'Ghi chú sự kiện', 'Timestamp chính xác', 'Bằng chứng / Ảnh'
+      'Giá trị (VNĐ)', 'Ghi chú sự kiện', 'Timestamp chính xác', 'Bằng chứng / Ảnh', 'Gửi hộ / Nhóm'
     ];
     histSheet.getRange(1, 1, 1, histHeaders.length).setValues([histHeaders])
       .setFontWeight('bold').setBackground('#1e293b').setFontColor('#ffffff');
@@ -245,7 +245,8 @@ function readAllData_() {
 
   const history = [];
   if (histSheet && histSheet.getLastRow() >= 2) {
-    const rows = histSheet.getRange(2, 1, histSheet.getLastRow() - 1, 14).getValues();
+    const numCols = Math.max(14, histSheet.getLastColumn());
+    const rows = histSheet.getRange(2, 1, histSheet.getLastRow() - 1, Math.min(numCols, 15)).getValues();
     rows.forEach((r) => {
       if (!r[3] && !r[10]) return;
       const dirRaw = String(r[6] || '');
@@ -265,7 +266,8 @@ function readAllData_() {
         amount: Number(r[10]) || 0,
         note: normalizeText_(r[11]),
         timestamp: String(r[12] || ''),
-        evidenceUrl: String(r[13] || '')
+        evidenceUrl: String(r[13] || ''),
+        proxyOrGroup: normalizeText_(r[14] || '')
       });
     });
   }
@@ -536,10 +538,11 @@ function upsertTransactionFromUi(payload) {
       amount,
       normalizeText_(payload.note),
       payload.timestamp || new Date().toISOString(),
-      payload.evidenceUrl || ''
+      payload.evidenceUrl || '',
+      normalizeText_(payload.proxyOrGroup || '')
     ];
 
-    histSheet.getRange(targetRow, 1, 1, 14).setValues([rowValues]);
+    histSheet.getRange(targetRow, 1, 1, 15).setValues([rowValues]);
     recomputeAllCharacters();
     return readAllData_();
   } catch (err) {
@@ -598,7 +601,7 @@ function importFromJson(jsonTextOrObj) {
       charSheet.getRange(2, 1, charSheet.getLastRow() - 1, 10).clearContent();
     }
     if (histSheet.getLastRow() >= 2) {
-      histSheet.getRange(2, 1, histSheet.getLastRow() - 1, 14).clearContent();
+      histSheet.getRange(2, 1, histSheet.getLastRow() - 1, 15).clearContent();
     }
 
     if (parsed.characters.length > 0) {
@@ -621,9 +624,10 @@ function importFromJson(jsonTextOrObj) {
         Number(h.amount) || 0,
         h.note || '',
         h.timestamp || '',
-        h.evidenceUrl || ''
+        h.evidenceUrl || '',
+        h.proxyOrGroup || ''
       ]);
-      histSheet.getRange(2, 1, histRows.length, 14).setValues(histRows);
+      histSheet.getRange(2, 1, histRows.length, 15).setValues(histRows);
     }
 
     recomputeAllCharacters();
@@ -656,13 +660,24 @@ function verifyToken_(token) {
   return String(token || '').trim() === expected;
 }
 
+function getWebAppBootstrap() {
+  return readAllData_();
+}
+
 function doGet(e) {
   try {
     const params = (e && e.parameter) || {};
+    // When accessed directly in a browser without ?action=..., serve the Web App UI
+    if (!params.action) {
+      return HtmlService.createHtmlOutputFromFile('WebApp')
+        .setTitle('SuperEventLedger — Sổ 2 Chiều')
+        .addMetaTag('viewport', 'width=device-width, initial-scale=1');
+    }
+
     if (!verifyToken_(params.token)) {
       return jsonOut_({ ok: false, error: 'UNAUTHORIZED', message: 'Token đồng bộ không hợp lệ hoặc chưa được cài đặt trên Sheet.' });
     }
-    const action = params.action || 'pull';
+    const action = params.action;
     if (action === 'pull') {
       return jsonOut_({ ok: true, data: readAllData_(), syncedAt: new Date().toISOString() });
     }

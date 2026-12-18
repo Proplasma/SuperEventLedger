@@ -247,7 +247,10 @@
         giftType: payload.giftType,
         giftDesc: payload.giftType === 'Hiện vật' ? normalizeText(payload.giftDesc) : '',
         amount,
-        note: normalizeText(payload.note)
+        note: normalizeText(payload.note),
+        proxyOrGroup: normalizeText(payload.proxyOrGroup || ''),
+        timestamp: payload.timestamp !== undefined ? payload.timestamp : db.history[idx].timestamp,
+        evidenceUrl: payload.evidenceUrl !== undefined ? payload.evidenceUrl : db.history[idx].evidenceUrl
       };
       saveDb();
       return db.history[idx];
@@ -266,8 +269,9 @@
       giftDesc: payload.giftType === 'Hiện vật' ? normalizeText(payload.giftDesc) : '',
       amount,
       note: normalizeText(payload.note),
-      timestamp: new Date().toISOString(),
-      evidenceUrl: ''
+      proxyOrGroup: normalizeText(payload.proxyOrGroup || ''),
+      timestamp: payload.timestamp || new Date().toISOString(),
+      evidenceUrl: payload.evidenceUrl || ''
     };
     db.history.push(record);
     saveDb();
@@ -474,19 +478,46 @@
     saveDb();
   }
 
-  function getAnalyticsSummary() {
-    const kpis = getGlobalKpis();
-    const chars = getComputedCharacters();
-    const outTxs = db.history.filter((h) => h.direction === 'ME_TO_THEY');
-    const inTxs = db.history.filter((h) => h.direction === 'THEY_TO_ME');
+  function getAvailableYears() {
+    const years = new Set();
+    db.history.forEach((h) => {
+      if (h.date && h.date.length >= 4) years.add(h.date.slice(0, 4));
+    });
+    return Array.from(years).sort((a, b) => b.localeCompare(a));
+  }
 
-    const avgOut = outTxs.length ? Math.round(kpis.totalMe / outTxs.length) : 0;
-    const avgIn = inTxs.length ? Math.round(kpis.totalThey / inTxs.length) : 0;
-    const recoveryRate = kpis.totalMe > 0 ? Math.round((kpis.totalThey / kpis.totalMe) * 100) : 0;
+  function getAnalyticsSummary(yearFilter) {
+    const year = yearFilter && yearFilter !== 'ALL' ? String(yearFilter) : null;
+    const scopedHistory = year
+      ? db.history.filter((h) => h.date && h.date.startsWith(year))
+      : db.history;
+
+    const chars = getComputedCharacters();
+    const outTxs = scopedHistory.filter((h) => h.direction === 'ME_TO_THEY');
+    const inTxs = scopedHistory.filter((h) => h.direction === 'THEY_TO_ME');
+
+    let totalMe = 0;
+    let totalThey = 0;
+    outTxs.forEach((h) => (totalMe += h.amount));
+    inTxs.forEach((h) => (totalThey += h.amount));
+
+    const kpis = {
+      totalMe,
+      countMe: outTxs.length,
+      totalThey,
+      countThey: inTxs.length,
+      netDiff: totalThey - totalMe,
+      totalPeople: chars.length,
+      totalTx: scopedHistory.length
+    };
+
+    const avgOut = outTxs.length ? Math.round(totalMe / outTxs.length) : 0;
+    const avgIn = inTxs.length ? Math.round(totalThey / inTxs.length) : 0;
+    const recoveryRate = totalMe > 0 ? Math.round((totalThey / totalMe) * 100) : 0;
 
     // Breakdown by relation (ME_TO_THEY & THEY_TO_ME)
     const byRelationMap = new Map();
-    db.history.forEach((h) => {
+    scopedHistory.forEach((h) => {
       const rel = h.relation || 'Khác';
       if (!byRelationMap.has(rel)) {
         byRelationMap.set(rel, { label: rel, outSum: 0, outCount: 0, inSum: 0, inCount: 0 });
@@ -504,7 +535,7 @@
 
     // Breakdown by eventType
     const byEventMap = new Map();
-    db.history.forEach((h) => {
+    scopedHistory.forEach((h) => {
       const ev = h.eventType || 'Khác';
       if (!byEventMap.has(ev)) {
         byEventMap.set(ev, { label: ev, outSum: 0, outCount: 0, inSum: 0, inCount: 0 });
@@ -520,6 +551,17 @@
     });
     const byEvent = Array.from(byEventMap.values()).sort((a, b) => b.outSum - a.outSum);
 
+    // Breakdown by Month (YYYY-MM)
+    const byMonthMap = new Map();
+    outTxs.forEach((h) => {
+      const ym = h.date && h.date.length >= 7 ? h.date.slice(0, 7) : 'Không rõ';
+      if (!byMonthMap.has(ym)) byMonthMap.set(ym, { label: ym, outSum: 0, outCount: 0 });
+      const mItem = byMonthMap.get(ym);
+      mItem.outSum += h.amount;
+      mItem.outCount += 1;
+    });
+    const byMonth = Array.from(byMonthMap.values()).sort((a, b) => b.label.localeCompare(a.label));
+
     // Most frequent envelope amount (ME_TO_THEY)
     const freqMap = new Map();
     outTxs.forEach((h) => {
@@ -534,20 +576,33 @@
       }
     });
 
-    // Max / Min single outgoing
+    // Max single outgoing
     let maxOutTx = null;
     outTxs.forEach((h) => {
       if (!maxOutTx || h.amount > maxOutTx.amount) maxOutTx = h;
     });
 
-    // Top spenders (characters where I spent the most)
-    const topOutChars = chars
-      .filter((c) => c.totalMeToThey > 0)
-      .slice()
+    // Top spenders in scope
+    const charOutMap = new Map();
+    outTxs.forEach((h) => {
+      if (!charOutMap.has(h.characterId)) {
+        charOutMap.set(h.characterId, {
+          id: h.characterId,
+          name: h.name,
+          relation: h.relation,
+          alias: h.alias,
+          countMeToThey: 0,
+          totalMeToThey: 0
+        });
+      }
+      const c = charOutMap.get(h.characterId);
+      c.countMeToThey += 1;
+      c.totalMeToThey += h.amount;
+    });
+    const topOutChars = Array.from(charOutMap.values())
       .sort((a, b) => b.totalMeToThey - a.totalMeToThey)
       .slice(0, 5);
 
-    // People who haven't reciprocated yet (totalMeToThey > 0 && totalTheyToMe === 0)
     const unreciprocatedCount = chars.filter((c) => c.totalMeToThey > 0 && c.totalTheyToMe === 0).length;
     const oweThemCount = chars.filter((c) => c.diff > 0).length;
 
@@ -558,13 +613,15 @@
       recoveryRate,
       byRelation,
       byEvent,
+      byMonth,
       topAmount,
       topAmountCount,
       outCount: outTxs.length,
       maxOutTx,
       topOutChars,
       unreciprocatedCount,
-      oweThemCount
+      oweThemCount,
+      availableYears: getAvailableYears()
     };
   }
 
@@ -580,6 +637,7 @@
     getSettings,
     setInflationPct,
     getHistory,
+    getAvailableYears,
     exportJson,
     importJson,
     resetSeed,

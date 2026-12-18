@@ -7,6 +7,7 @@
    - Mở file `Code.gs` mặc định, xóa hết và dán toàn bộ nội dung từ [Code.gs](Code.gs).
    - Bấm dấu `+` bên cạnh **Tệp (Files) > HTML**, đặt tên chính xác là `Sidebar` (Apps Script tự thêm `.html`), dán nội dung từ [Sidebar.html](Sidebar.html).
    - Tạo thêm 1 tệp HTML nữa đặt tên là `JsonModal`, dán nội dung từ [JsonModal.html](JsonModal.html).
+   - Tạo thêm 1 tệp HTML đặt tên là `WebApp`, dán nội dung từ [WebApp.html](WebApp.html) (giúp mở thẳng giao diện Web đẹp trên điện thoại khi truy cập URL Web App).
 4. Nhấn **Lưu (Ctrl+S)**, quay lại Google Sheet và **F5 tải lại trang**.
 5. Chờ vài giây sẽ thấy menu **🧧 SuperEventLedger** xuất hiện:
    - Chọn **⚙️ Khởi tạo / Sửa cấu trúc Sheet** và cấp quyền cho script chạy lần đầu.

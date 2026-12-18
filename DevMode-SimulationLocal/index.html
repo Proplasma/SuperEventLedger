@@ -43,6 +43,9 @@
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
           </button>
           <div id="dataMenuDropdown" class="dropdown-menu hidden">
+            <button id="btnOpenPlanner" type="button">Dự toán đi đám (Cuối tuần)</button>
+            <a href="reception.html" style="display:block;text-decoration:none;"><button type="button">Sổ Tiếp Khách Bàn Tiệc</button></a>
+            <hr />
             <button id="btnOpenSyncModal" type="button">Kết nối Google Sheet</button>
             <hr />
             <button id="btnExportJson" type="button">Xuất file JSON (Backup)</button>
@@ -147,6 +150,9 @@
         <div class="toolbar">
           <div class="toolbar-filters">
             <input id="historySearch" type="text" placeholder="Lọc theo tên, dịp, ghi chú..." />
+            <select id="historyFilterYear">
+              <option value="ALL">Tất cả năm</option>
+            </select>
             <select id="historyFilterDir">
               <option value="ALL">Tất cả chiều</option>
               <option value="ME_TO_THEY">Tôi đi họ</option>
@@ -335,9 +341,14 @@
             </div>
           </div>
 
-          <div class="form-group form-full">
+          <div class="form-group">
             <label for="txNoteInput">Ghi chú sự kiện</label>
-            <input id="txNoteInput" type="text" placeholder="vd: Đám cưới Anh Dương, đi chung nhóm..." />
+            <input id="txNoteInput" type="text" placeholder="vd: Đám cưới Anh Dương..." />
+          </div>
+
+          <div class="form-group">
+            <label for="txProxyGroupInput">Gửi hộ / Đi chung nhóm</label>
+            <input id="txProxyGroupInput" type="text" placeholder="vd: Nhờ Hùng gửi, Nhóm ĐH..." />
           </div>
         </div>
 
@@ -440,6 +451,43 @@
             <button id="btnCancelSyncModal" type="button" class="btn btn-secondary">Đóng</button>
             <button id="btnSaveSyncConfig" type="button" class="btn btn-primary">Lưu cấu hình</button>
           </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: DỰ TOÁN ĐI ĐÁM (CUỐI TUẦN) -->
+  <div id="plannerModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <h2>Dự toán tiền mặt đi đám</h2>
+        <button id="btnClosePlannerModal" class="btn-icon" type="button">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="toolbar" style="margin-bottom:10px;">
+          <input id="plannerSearchInput" type="text" placeholder="Tìm tên hoặc quan hệ để thêm vào danh sách..." style="flex:1;padding:7px 10px;border:1px solid var(--border);border-radius:6px;background:var(--surface-alt);color:var(--text);" />
+          <div style="text-align:right;">
+            <div class="hint-text">Tổng tiền mặt cần chuẩn bị</div>
+            <div id="plannerTotalAmount" class="num" style="font-size:20px;font-weight:700;color:var(--accent);">0 ₫</div>
+          </div>
+        </div>
+        <div class="table-wrap" style="max-height:360px;overflow-y:auto;">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th class="text-center">Chọn</th>
+                <th>Nhân vật</th>
+                <th>Quan hệ</th>
+                <th>Mốc gần nhất</th>
+                <th class="text-right">Dự kiến đi (VNĐ)</th>
+              </tr>
+            </thead>
+            <tbody id="plannerTableBody"></tbody>
+          </table>
+        </div>
+        <div class="modal-footer">
+          <button id="btnResetPlanner" type="button" class="btn btn-secondary">Bỏ chọn hết</button>
+          <button id="btnCancelPlannerModal" type="button" class="btn btn-primary">Đóng</button>
         </div>
       </div>
     </div>

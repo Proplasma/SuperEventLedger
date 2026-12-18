@@ -8,6 +8,8 @@
 
   let activeTab = 'quick-search';
   let selectedCharId = null;
+  let analyticsYear = 'ALL';
+  const plannerSelections = new Map(); // charId -> amount
 
   // Formatters
   function formatVND(num) {
@@ -237,17 +239,26 @@
 
   // Tab 2: History
   function renderHistory() {
+    const yearSel = document.getElementById('historyFilterYear');
+    const currentYear = yearSel.value || 'ALL';
+    const years = Store.getAvailableYears();
+    yearSel.innerHTML =
+      '<option value="ALL">Tất cả năm</option>' +
+      years.map((y) => `<option value="${y}">Năm ${y}</option>`).join('');
+    if (years.includes(currentYear)) yearSel.value = currentYear;
+
     const q = Store.removeVietnameseTones(document.getElementById('historySearch').value);
     const dir = document.getElementById('historyFilterDir').value;
     const ev = document.getElementById('historyFilterEvent').value;
     const type = document.getElementById('historyFilterType').value;
 
     const rows = Store.getHistory().filter((h) => {
+      if (yearSel.value !== 'ALL' && (!h.date || !h.date.startsWith(yearSel.value))) return false;
       if (dir !== 'ALL' && h.direction !== dir) return false;
       if (ev !== 'ALL' && h.eventType !== ev) return false;
       if (type !== 'ALL' && h.giftType !== type) return false;
       if (q) {
-        const hay = Store.removeVietnameseTones(`${h.txId} ${h.name} ${h.relation} ${h.alias} ${h.eventType} ${h.giftDesc} ${h.note}`);
+        const hay = Store.removeVietnameseTones(`${h.txId} ${h.name} ${h.relation} ${h.alias} ${h.eventType} ${h.giftDesc} ${h.note} ${h.proxyOrGroup || ''}`);
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -267,6 +278,7 @@
             : '<span class="pill pill-in">Họ đi tôi</span>';
         const giftLabel = h.giftType === 'Hiện vật' && h.giftDesc ? `${escapeHtml(h.giftType)} (${escapeHtml(h.giftDesc)})` : escapeHtml(h.giftType);
         const aliasSub = h.alias ? `<br><span class="hint-text">${escapeHtml(h.alias)}</span>` : '';
+        const noteParts = [h.note, h.proxyOrGroup ? `[${h.proxyOrGroup}]` : ''].filter(Boolean).join(' ');
         return `
           <tr>
             <td><code>${escapeHtml(h.txId)}</code></td>
@@ -277,7 +289,7 @@
             <td>${escapeHtml(h.eventType)}</td>
             <td>${giftLabel}</td>
             <td class="text-right"><strong>${formatVND(h.amount)}</strong></td>
-            <td>${escapeHtml(h.note)}</td>
+            <td>${escapeHtml(noteParts)}</td>
             <td class="text-center">
               <button class="btn-icon" data-edit-tx="${escapeHtml(h.txId)}" title="Sửa">✏️</button>
               <button class="btn-icon" data-del-tx="${escapeHtml(h.txId)}" title="Xóa">🗑</button>
@@ -365,8 +377,28 @@
   function renderAnalytics() {
     const container = document.getElementById('analyticsContent');
     if (!container) return;
-    const a = Store.getAnalyticsSummary();
+    const a = Store.getAnalyticsSummary(analyticsYear);
     const totalOut = a.kpis.totalMe;
+
+    const yearOptions = ['ALL', ...a.availableYears]
+      .map((y) => `<option value="${y}"${y === analyticsYear ? ' selected' : ''}>${y === 'ALL' ? 'Tất cả thời gian' : 'Năm ' + y}</option>`)
+      .join('');
+
+    const monthBars = a.byMonth.length
+      ? a.byMonth
+          .map((m) => {
+            const pct = totalOut > 0 ? Math.round((m.outSum / totalOut) * 100) : 0;
+            return `
+              <div>
+                <div class="bar-row-head">
+                  <span><strong class="num">${escapeHtml(m.label)}</strong> (${m.outCount} lượt)</span>
+                  <span class="num">${formatVND(m.outSum)} (${pct}%)</span>
+                </div>
+                <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
+              </div>`;
+          })
+          .join('')
+      : '<p class="hint-text">Chưa có dữ liệu theo tháng.</p>';
 
     const relBars = a.byRelation.length
       ? a.byRelation
@@ -440,6 +472,13 @@
     }
 
     container.innerHTML = `
+      <div class="toolbar" style="margin-bottom:14px;">
+        <div class="toolbar-filters">
+          <select id="analyticsYearSelect">${yearOptions}</select>
+        </div>
+        <button id="btnAnalyticsOpenPlanner" type="button" class="btn btn-secondary btn-sm">Dự toán đi đám cuối tuần</button>
+      </div>
+
       <div class="summary-3col">
         <div class="mini-stat">
           <div class="mini-stat-label">Tổng "Cháy Ví" (Tôi đi họ)</div>
@@ -474,6 +513,10 @@
           <h3 style="margin:0;font-size:14.5px;">Theo dịp / sự kiện</h3>
           <div class="bar-list">${evBars}</div>
         </div>
+        <div class="card">
+          <h3 style="margin:0;font-size:14.5px;">Theo tháng (Mùa cao điểm)</h3>
+          <div class="bar-list">${monthBars}</div>
+        </div>
       </div>
 
       <div class="card" style="margin-top:14px;">
@@ -494,6 +537,12 @@
         </div>
       </div>
     `;
+
+    document.getElementById('analyticsYearSelect').addEventListener('change', (e) => {
+      analyticsYear = e.target.value;
+      renderAnalytics();
+    });
+    document.getElementById('btnAnalyticsOpenPlanner').addEventListener('click', openPlannerModal);
   }
 
   function refreshDatalistNames() {
@@ -540,6 +589,7 @@
       document.getElementById('txGiftDescInput').value = prefill.giftDesc || '';
       document.getElementById('txAmountInput').value = prefill.amount;
       document.getElementById('txNoteInput').value = prefill.note || '';
+      document.getElementById('txProxyGroupInput').value = prefill.proxyOrGroup || '';
       document.getElementById('giftDescGroup').classList.toggle('hidden', prefill.giftType !== 'Hiện vật');
     } else {
       titleEl.textContent = 'Ghi nhận Giao dịch Mới';
@@ -693,7 +743,7 @@
     });
 
     // History filters
-    ['historySearch', 'historyFilterDir', 'historyFilterEvent', 'historyFilterType'].forEach((id) => {
+    ['historySearch', 'historyFilterYear', 'historyFilterDir', 'historyFilterEvent', 'historyFilterType'].forEach((id) => {
       document.getElementById(id).addEventListener('input', renderHistory);
       document.getElementById(id).addEventListener('change', renderHistory);
     });
@@ -817,7 +867,8 @@
           giftType: document.getElementById('txTypeInput').value,
           giftDesc: document.getElementById('txGiftDescInput').value,
           amount: document.getElementById('txAmountInput').value,
-          note: document.getElementById('txNoteInput').value
+          note: document.getElementById('txNoteInput').value,
+          proxyOrGroup: document.getElementById('txProxyGroupInput').value
         });
         selectedCharId = saved.characterId;
         closeTxModal();
@@ -921,6 +972,90 @@
           renderAll();
           showToast('Đã xóa toàn bộ dữ liệu.');
         });
+      }
+    });
+
+    // Event Budget Planner Modal (Dự toán cuối tuần)
+    function updatePlannerTotal() {
+      let total = 0;
+      plannerSelections.forEach((amt) => (total += Number(amt) || 0));
+      document.getElementById('plannerTotalAmount').textContent = formatVND(total);
+    }
+
+    function renderPlannerTable() {
+      const q = Store.removeVietnameseTones(document.getElementById('plannerSearchInput').value);
+      const inflationPct = Number(document.getElementById('inflationInput').value) || 0;
+      const chars = Store.getComputedCharacters().filter((c) => {
+        if (!q) return true;
+        return Store.removeVietnameseTones(`${c.name} ${c.relation} ${c.alias}`).includes(q);
+      });
+
+      const tbody = document.getElementById('plannerTableBody');
+      if (chars.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" class="text-center">Không có nhân vật phù hợp.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = chars
+        .map((c) => {
+          const detail = Store.getPersonDetail(c.id, inflationPct);
+          const defaultAmt = detail && detail.suggestedMin ? detail.suggestedMin : 300000;
+          const isChecked = plannerSelections.has(c.id);
+          const currentAmt = isChecked ? plannerSelections.get(c.id) : defaultAmt;
+          const lastNote =
+            detail && detail.lastTheyToMe
+              ? `${formatVND(detail.lastTheyToMe.amount)} (${escapeHtml(detail.lastTheyToMe.date)})`
+              : 'Chưa có (mặc định 300k)';
+          return `
+            <tr>
+              <td class="text-center">
+                <input type="checkbox" data-planner-check="${escapeHtml(c.id)}" data-default-amt="${defaultAmt}" ${isChecked ? 'checked' : ''} />
+              </td>
+              <td><strong>${escapeHtml(c.name)}</strong>${c.alias ? ` <span class="hint-text">(${escapeHtml(c.alias)})</span>` : ''}</td>
+              <td>${escapeHtml(c.relation)}</td>
+              <td class="hint-text">${lastNote}</td>
+              <td class="text-right">
+                <input type="number" min="0" step="50000" data-planner-amt="${escapeHtml(c.id)}" value="${currentAmt}" ${isChecked ? '' : 'disabled'} style="width:120px;padding:4px 8px;border:1px solid var(--border);border-radius:5px;background:var(--surface-alt);color:var(--text);text-align:right;font-family:JetBrains Mono,monospace;" />
+              </td>
+            </tr>`;
+        })
+        .join('');
+      updatePlannerTotal();
+    }
+
+    function openPlannerModal() {
+      renderPlannerTable();
+      document.getElementById('plannerModal').classList.remove('hidden');
+    }
+
+    document.getElementById('btnOpenPlanner').addEventListener('click', openPlannerModal);
+    document.getElementById('btnClosePlannerModal').addEventListener('click', () => {
+      document.getElementById('plannerModal').classList.add('hidden');
+    });
+    document.getElementById('btnCancelPlannerModal').addEventListener('click', () => {
+      document.getElementById('plannerModal').classList.add('hidden');
+    });
+    document.getElementById('btnResetPlanner').addEventListener('click', () => {
+      plannerSelections.clear();
+      renderPlannerTable();
+    });
+    document.getElementById('plannerSearchInput').addEventListener('input', renderPlannerTable);
+    document.getElementById('plannerTableBody').addEventListener('change', (e) => {
+      const chk = e.target.closest('[data-planner-check]');
+      if (chk) {
+        const cid = chk.dataset.plannerCheck;
+        if (chk.checked) {
+          plannerSelections.set(cid, Number(chk.dataset.defaultAmt) || 300000);
+        } else {
+          plannerSelections.delete(cid);
+        }
+        renderPlannerTable();
+        return;
+      }
+      const amtInput = e.target.closest('[data-planner-amt]');
+      if (amtInput) {
+        plannerSelections.set(amtInput.dataset.plannerAmt, Number(amtInput.value) || 0);
+        updatePlannerTotal();
       }
     });
 

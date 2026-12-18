@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SuperEventLedger — Google Sheet Web App</title>
+  <style>
+    :root { --bg:#0d1117; --surface:#161b22; --border:#30363d; --text:#e6edf3; --muted:#7d8590; --link:#58a6ff; --green:#238636; --in:#3fb950; --out:#f85149; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; background:var(--bg); color:var(--text); font-size:14px; }
+    .topbar { background:var(--surface); border-bottom:1px solid var(--border); padding:10px 16px; display:flex; justify-content:space-between; align-items:center; gap:10px; }
+    .brand { font-weight:700; color:var(--link); font-size:15px; }
+    .container { max-width:960px; margin:16px auto; padding:0 14px 40px; }
+    .strip { display:grid; grid-template-columns:repeat(3,1fr); background:var(--surface); border:1px solid var(--border); border-radius:6px; margin-bottom:14px; }
+    .cell { padding:12px; border-right:1px solid var(--border); }
+    .cell:last-child { border-right:none; }
+    .lbl { font-size:11.5px; color:var(--muted); }
+    .val { font-size:18px; font-weight:700; margin-top:2px; font-family:ui-monospace,monospace; }
+    .card { background:var(--surface); border:1px solid var(--border); border-radius:6px; padding:14px; margin-bottom:14px; }
+    input, select { width:100%; padding:8px 10px; border:1px solid var(--border); border-radius:6px; background:var(--bg); color:var(--text); font-size:13.5px; margin-top:4px; }
+    .btn { padding:8px 14px; border:none; border-radius:6px; font-weight:600; cursor:pointer; background:var(--green); color:#fff; font-size:13px; }
+    .btn-sec { background:#21262d; border:1px solid var(--border); color:var(--text); }
+    .chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
+    .chip { background:#21262d; border:1px solid var(--border); color:var(--text); padding:4px 10px; border-radius:6px; cursor:pointer; font-size:12.5px; }
+    .chip.active { border-color:var(--link); color:var(--link); }
+    table { width:100%; border-collapse:collapse; font-size:13px; margin-top:10px; }
+    th, td { padding:8px; border-bottom:1px solid var(--border); text-align:left; }
+    th { color:var(--muted); font-size:11.5px; }
+    .num { font-family:ui-monospace,monospace; text-align:right; }
+    .hidden { display:none; }
+    @media(max-width:640px) { .strip { grid-template-columns:1fr; } .cell { border-right:none; border-bottom:1px solid var(--border); } }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">Proplasma / SuperEventLedger <span style="font-size:11px;color:var(--muted);font-weight:400;">(Live Sheet)</span></div>
+    <button class="btn" onclick="toggleForm()">+ Ghi nhận</button>
+  </header>
+
+  <main class="container">
+    <div class="strip">
+      <div class="cell"><div class="lbl">Tôi đi họ</div><div id="kpiOut" class="val" style="color:var(--out)">0 ₫</div></div>
+      <div class="cell"><div class="lbl">Họ đi tôi</div><div id="kpiIn" class="val" style="color:var(--in)">0 ₫</div></div>
+      <div class="cell"><div class="lbl">Chênh lệch</div><div id="kpiDiff" class="val">0 ₫</div></div>
+    </div>
+
+    <div id="addCard" class="card hidden">
+      <h3 style="margin:0 0 10px;font-size:15px;">Ghi nhận nhanh vào Google Sheet</h3>
+      <form id="txForm">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <div><label class="lbl">Tên *</label><input id="fName" required /></div>
+          <div><label class="lbl">Quan hệ *</label><input id="fRel" required /></div>
+          <div><label class="lbl">Biệt danh</label><input id="fAlias" /></div>
+          <div><label class="lbl">Chiều</label><select id="fDir"><option value="ME_TO_THEY">Tôi đi họ</option><option value="THEY_TO_ME">Họ đi tôi</option></select></div>
+          <div><label class="lbl">Dịp</label><select id="fEvent"><option>Đám cưới</option><option>Tân gia</option><option>Đầy tháng</option><option>Hiếu / Giỗ</option><option>Sinh nhật</option><option>Khác</option></select></div>
+          <div><label class="lbl">Số tiền (VNĐ) *</label><input id="fAmt" type="number" required /></div>
+          <div><label class="lbl">Ngày</label><input id="fDate" type="date" required /></div>
+          <div><label class="lbl">Ghi chú / Gửi hộ</label><input id="fNote" /></div>
+        </div>
+        <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px;">
+          <button type="button" class="btn btn-sec" onclick="toggleForm()">Đóng</button>
+          <button id="btnSave" type="submit" class="btn">Lưu vào Sheet</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="card">
+      <label class="lbl">Tìm Kiếm Nhanh (Tên / Quan hệ / Biệt danh)</label>
+      <input id="qInput" type="text" placeholder="Gõ tên để tra cứu..." />
+      <div id="chips" class="chips"></div>
+    </div>
+
+    <div id="detailCard" class="card hidden"></div>
+  </main>
+
+  <script>
+    let db = { characters: [], history: [], settings: { inflationPct: 0 } };
+    let selectedId = null;
+    document.getElementById('fDate').value = new Date().toISOString().slice(0, 10);
+
+    function vnd(n) { return (Number(n) || 0).toLocaleString('vi-VN') + ' ₫'; }
+    function noTone(s) { return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase(); }
+    function toggleForm() { document.getElementById('addCard').classList.toggle('hidden'); }
+
+    function render() {
+      let outSum = 0, inSum = 0;
+      db.history.forEach((h) => { if (h.direction === 'ME_TO_THEY') outSum += h.amount; else inSum += h.amount; });
+      document.getElementById('kpiOut').textContent = vnd(outSum);
+      document.getElementById('kpiIn').textContent = vnd(inSum);
+      const diff = inSum - outSum;
+      document.getElementById('kpiDiff').textContent = (diff > 0 ? '+' : '') + vnd(diff);
+
+      const q = noTone(document.getElementById('qInput').value.trim());
+      const matches = q
+        ? db.characters.filter((c) => noTone(c.name + ' ' + c.relation + ' ' + c.alias).includes(q))
+        : db.characters.slice(0, 15);
+      if (q && matches.length === 1) selectedId = matches[0].id;
+
+      document.getElementById('chips').innerHTML = matches.map((c) =>
+        `<button type="button" class="chip ${c.id === selectedId ? 'active' : ''}" onclick="pick('${c.id}')">${c.name} · ${c.relation}${c.alias ? ' (' + c.alias + ')' : ''}</button>`
+      ).join('');
+
+      const dCard = document.getElementById('detailCard');
+      const person = db.characters.find((c) => c.id === selectedId);
+      if (!person) { dCard.classList.add('hidden'); return; }
+
+      const txs = db.history.filter((h) => h.characterId === person.id).sort((a, b) => (b.date > a.date ? 1 : -1));
+      let pOut = 0, pIn = 0, lastIn = null;
+      txs.forEach((t) => {
+        if (t.direction === 'ME_TO_THEY') pOut += t.amount;
+        else { pIn += t.amount; if (!lastIn) lastIn = t; }
+      });
+      const sug = lastIn ? Math.round((lastIn.amount * (1 + (db.settings.inflationPct || 0) / 100)) / 50000) * 50000 : 0;
+
+      dCard.classList.remove('hidden');
+      dCard.innerHTML = `
+        <h3 style="margin:0 0 6px;">${person.name} <span style="font-weight:400;color:var(--muted);font-size:13px;">(${person.relation}${person.alias ? ' · ' + person.alias : ''})</span></h3>
+        <div style="font-size:13px;margin-bottom:10px;">Tôi đi họ: <strong style="color:var(--out)">${vnd(pOut)}</strong> · Họ đi tôi: <strong style="color:var(--in)">${vnd(pIn)}</strong>${lastIn ? ` · Gợi ý tối thiểu: <strong style="color:var(--link)">${vnd(sug)}</strong>` : ''}</div>
+        <table><thead><tr><th>Ngày</th><th>Chiều</th><th>Dịp</th><th class="num">Giá trị</th><th>Ghi chú</th></tr></thead>
+        <tbody>${txs.map((t) => `<tr><td>${t.date}</td><td>${t.direction === 'ME_TO_THEY' ? 'Tôi đi họ' : 'Họ đi tôi'}</td><td>${t.eventType}</td><td class="num">${vnd(t.amount)}</td><td>${t.note || ''}</td></tr>`).join('')}</tbody></table>`;
+    }
+
+    window.pick = function (id) { selectedId = id; render(); };
+    document.getElementById('qInput').addEventListener('input', render);
+
+    document.getElementById('txForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      const btn = document.getElementById('btnSave');
+      btn.disabled = true;
+      google.script.run
+        .withSuccessHandler(function (data) {
+          db = data;
+          btn.disabled = false;
+          toggleForm();
+          e.target.reset();
+          document.getElementById('fDate').value = new Date().toISOString().slice(0, 10);
+          render();
+        })
+        .withFailureHandler(function (err) { btn.disabled = false; alert('Lỗi: ' + err.message); })
+        .upsertTransactionFromUi({
+          name: document.getElementById('fName').value,
+          relation: document.getElementById('fRel').value,
+          alias: document.getElementById('fAlias').value,
+          direction: document.getElementById('fDir').value,
+          eventType: document.getElementById('fEvent').value,
+          amount: document.getElementById('fAmt').value,
+          date: document.getElementById('fDate').value,
+          note: document.getElementById('fNote').value
+        });
+    });
+
+    google.script.run.withSuccessHandler(function (data) {
+      if (data) db = data;
+      render();
+    }).getWebAppBootstrap();
+  </script>
+</body>
+</html>

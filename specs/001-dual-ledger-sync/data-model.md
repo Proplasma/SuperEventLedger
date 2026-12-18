@@ -31,6 +31,7 @@ Both `DevMode-SimulationLocal` and `RunOnGoogleSheet-GoogleAppScript` use this e
       "giftDesc": "",
       "amount": 300000,
       "note": "Đám Cưới cu Giang",
+      "proxyOrGroup": "",
       "timestamp": "",
       "evidenceUrl": ""
     }
@@ -45,9 +46,8 @@ Columns `A:J`:
 `ID` | `Tên` | `Quan hệ` | `Ghi chú / Biệt danh` | `Tổng Tôi đi họ` | `Tổng Họ đi tôi` | `Chênh lệch` | `Trạng thái cân bằng` | `Số lần GD` | `Cập nhật gần nhất`
 
 ### Sheet 2: `Lịch Sử`
-Columns `A:M`:
-`Mã GD` | `Ngày` | `Mã NV` | `Tên` | `Quan hệ` | `Ghi chú NV` | `Chiều` | `Dịp / Sự kiện` | `Hình thức` | `Mô tả quà` | `Giá trị (VNĐ)` | `Ghi chú sự kiện` | `Timestamp chính xác` | `Bằng chứng / Ảnh`
-*(Note: `M` is `Timestamp chính xác`, `N` is `Bằng chứng / Ảnh` — 14 columns `A:N`)*
+Columns `A:O`:
+`Mã GD` | `Ngày` | `Mã NV` | `Tên` | `Quan hệ` | `Ghi chú NV` | `Chiều` | `Dịp / Sự kiện` | `Hình thức` | `Mô tả quà` | `Giá trị (VNĐ)` | `Ghi chú sự kiện` | `Timestamp chính xác` | `Bằng chứng / Ảnh` | `Gửi hộ / Nhóm`
 
 ### Sheet 3: `Tìm Kiếm Nhanh`
 - Input cells:

@@ -105,8 +105,12 @@ Khi phát sinh bất kỳ lỗi nào ở bản Web hoặc bản Google Sheet, ng
 - **FR-006**: Phiên bản Google Sheet MUST tự động khởi tạo được 3 trang (`Nhân Vật`, `Lịch Sử`, `Tìm Kiếm Nhanh`), hỗ trợ nhập liệu qua bảng tính hoặc Sidebar, và tự động tính lại tổng hợp khi dữ liệu thay đổi.
 - **FR-007**: Hai phiên bản Web HTML và Google Sheet MUST hỗ trợ liên kết dữ liệu 2 chiều qua điểm kết nối được bảo vệ bằng mã xác thực, cho phép đẩy giao dịch mới và kéo dữ liệu đồng bộ về Web.
 - **FR-008**: Cả hai phiên bản MUST hỗ trợ Xuất và Nhập dữ liệu theo cùng một định dạng JSON thống nhất (`version`, `settings`, `characters`, `history`).
-- **FR-009**: Bảng `Lịch Sử` ở cả hai phiên bản MUST dự phòng sẵn 2 cột tùy chọn (`Timestamp chính xác`, `Bằng chứng / Ảnh`) để tương thích với module mở rộng ở giai đoạn sau.
+- **FR-009**: Bảng `Lịch Sử` ở cả hai phiên bản MUST hỗ trợ ghi chú `Gửi hộ / Đi chung nhóm` (trường `proxyOrGroup`) và dự phòng sẵn 2 cột (`Timestamp chính xác`, `Bằng chứng / Ảnh`) cho Module Sổ Tiếp Khách Bàn Tiệc.
 - **FR-010**: Cả hai phiên bản MUST tích hợp cơ chế ghi nhận lỗi và sao chép nhanh báo cáo lỗi phục vụ chẩn đoán sự cố.
+- **FR-011**: Hệ thống Web MUST hỗ trợ lọc và phân tích chi tiêu theo **Năm** (và tháng cao điểm) tại tab `Lịch Sử` và `Phân Tích`.
+- **FR-012**: Hệ thống Web MUST cung cấp công cụ **Dự toán cuối tuần** cho phép chọn nhiều nhân vật sắp đi đám để tự động tra mức gợi ý và cộng tổng số tiền mặt cần chuẩn bị.
+- **FR-013**: Module **Sổ Tiếp Khách Bàn Tiệc** (`reception.html`) MUST chạy độc lập trên trình duyệt, cho phép nhập nhanh phong bì, chụp ảnh/tải ảnh bằng chứng có đóng dấu thời gian (Time-mark), và xuất/đổ hàng loạt vào `Lịch Sử`.
+- **FR-014**: Google Apps Script `doGet()` MUST trả về giao diện Web App HTML hoàn chỉnh khi truy cập trực tiếp không kèm tham số API `?action=pull`, giúp người dùng mở và thao tác trên điện thoại mọi lúc.
 
 ### Key Entities
 

@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark" data-ui="github">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sổ Tiếp Khách Bàn Tiệc — SuperEventLedger</title>
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    .rec-grid { display: grid; grid-template-columns: 380px 1fr; gap: 16px; align-items: start; }
+    .photo-preview { margin-top: 8px; border: 1px dashed var(--border); border-radius: 6px; padding: 8px; text-align: center; background: var(--surface-alt); }
+    .photo-preview img { max-width: 100%; max-height: 180px; border-radius: 4px; }
+    .thumb-img { width: 44px; height: 44px; object-fit: cover; border-radius: 4px; border: 1px solid var(--border); cursor: pointer; }
+    @media (max-width: 860px) { .rec-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div>
+          <h1>Sổ Tiếp Khách Bàn Tiệc</h1>
+          <span class="brand-sub">Ghi nhận nhanh tại tiệc · Chụp ảnh phong bì + Time-mark</span>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <a href="index.html" class="btn btn-secondary btn-sm" style="text-decoration:none;">← Quay lại Sổ Chính</a>
+        <button id="btnExportReception" type="button" class="btn btn-secondary btn-sm">Xuất JSON</button>
+        <button id="btnMergeToMain" type="button" class="btn btn-primary btn-sm">Đổ vào Lịch Sử chính</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="rec-grid">
+      <!-- Form nhập siêu tốc -->
+      <section class="card">
+        <h2 style="margin:0 0 12px;font-size:15px;">Ghi nhận phong bì / quà mới</h2>
+        <form id="recForm">
+          <div class="form-group">
+            <label for="recName">Tên khách *</label>
+            <input id="recName" type="text" required placeholder="vd: Nguyễn Xuân Giang" autofocus />
+          </div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="recRelation">Quan hệ *</label>
+              <input id="recRelation" type="text" list="recRelList" required placeholder="vd: Bạn Bè Cấp 3" />
+              <datalist id="recRelList">
+                <option value="Bạn Bè Cấp 3"></option>
+                <option value="Đồng Niên"></option>
+                <option value="Đồng nghiệp"></option>
+                <option value="Họ hàng"></option>
+                <option value="Hàng Xóm"></option>
+              </datalist>
+            </div>
+            <div class="form-group">
+              <label for="recAlias">Biệt danh</label>
+              <input id="recAlias" type="text" placeholder="vd: Hiếu Màu" />
+            </div>
+          </div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="recEvent">Dịp *</label>
+              <select id="recEvent">
+                <option value="Đám cưới">Đám cưới</option>
+                <option value="Tân gia">Tân gia</option>
+                <option value="Đầy tháng">Đầy tháng</option>
+                <option value="Hiếu / Giỗ">Hiếu / Giỗ</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="recProxy">Gửi hộ / Nhóm</label>
+              <input id="recProxy" type="text" placeholder="vd: Nhờ Hùng gửi" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="recAmount">Số tiền (VNĐ) *</label>
+            <input id="recAmount" type="number" min="0" step="1000" required placeholder="300000" />
+            <div class="quick-amounts">
+              <button type="button" class="chip-amount" onclick="setRecAmt(200000)">200k</button>
+              <button type="button" class="chip-amount" onclick="setRecAmt(300000)">300k</button>
+              <button type="button" class="chip-amount" onclick="setRecAmt(500000)">500k</button>
+              <button type="button" class="chip-amount" onclick="setRecAmt(1000000)">1tr</button>
+              <button type="button" class="chip-amount" onclick="setRecAmt(2000000)">2tr</button>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="recPhoto">Chụp ảnh phong bì (tự động đóng dấu Time-mark)</label>
+            <input id="recPhoto" type="file" accept="image/*" capture="environment" />
+            <div id="photoPreview" class="photo-preview hidden">
+              <img id="photoPreviewImg" alt="Ảnh bằng chứng" />
+              <div id="photoTimeLabel" class="hint-text" style="margin-top:4px;"></div>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="recNote">Ghi chú</label>
+            <input id="recNote" type="text" placeholder="vd: Bàn 4, quà kèm..." />
+          </div>
+          <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;margin-top:8px;">Lưu lượt tiếp khách</button>
+        </form>
+      </section>
+
+      <!-- Danh sách đã ghi nhận -->
+      <section class="card">
+        <div class="toolbar">
+          <div>
+            <h2 style="margin:0;font-size:15px;">Danh sách đã ghi tại bàn (<span id="recCount">0</span>)</h2>
+            <div class="hint-text">Tổng thu tại bàn: <strong id="recTotal" class="num text-in">0 ₫</strong></div>
+          </div>
+          <button id="btnClearReception" type="button" class="btn btn-secondary btn-sm text-danger">Xóa danh sách bàn</button>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Time-mark</th>
+                <th>Khách</th>
+                <th>Quan hệ</th>
+                <th class="text-right">Số tiền</th>
+                <th>Ảnh</th>
+                <th class="text-center">Xóa</th>
+              </tr>
+            </thead>
+            <tbody id="recTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <div id="toastContainer" class="toast-container"></div>
+
+  <script src="logger.js"></script>
+  <script src="personal-seed.local.js"></script>
+  <script src="store.js"></script>
+  <script>
+    (function () {
+      const REC_KEY = 'superEventLedger_reception_v1';
+      let currentPhotoDataUrl = '';
+      let currentTimestamp = '';
+
+      function loadList() {
+        try {
+          return JSON.parse(localStorage.getItem(REC_KEY) || '[]');
+        } catch (_) {
+          return [];
+        }
+      }
+
+      function saveList(list) {
+        localStorage.setItem(REC_KEY, JSON.stringify(list));
+      }
+
+      window.setRecAmt = function (v) {
+        document.getElementById('recAmount').value = v;
+      };
+
+      function toast(msg, isErr) {
+        const el = document.createElement('div');
+        el.className = 'toast' + (isErr ? ' toast-error' : '');
+        el.textContent = msg;
+        document.getElementById('toastContainer').appendChild(el);
+        setTimeout(() => el.remove(), 3000);
+      }
+
+      // Burn Time-mark onto captured photo using Canvas
+      document.getElementById('recPhoto').addEventListener('change', function (e) {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function (ev) {
+          const img = new Image();
+          img.onload = function () {
+            const maxW = 720;
+            const scale = Math.min(1, maxW / img.width);
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.round(img.width * scale);
+            canvas.height = Math.round(img.height * scale);
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+            const now = new Date();
+            currentTimestamp = now.toISOString();
+            const stamp = now.toLocaleString('vi-VN') + ' · SuperEventLedger';
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
+            ctx.fillRect(0, canvas.height - 28, canvas.width, 28);
+            ctx.fillStyle = '#fbbf24';
+            ctx.font = 'bold 13px monospace';
+            ctx.fillText(stamp, 10, canvas.height - 9);
+
+            currentPhotoDataUrl = canvas.toDataURL('image/jpeg', 0.72);
+            document.getElementById('photoPreviewImg').src = currentPhotoDataUrl;
+            document.getElementById('photoTimeLabel').textContent = 'Time-mark: ' + stamp;
+            document.getElementById('photoPreview').classList.remove('hidden');
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+
+      function render() {
+        const list = loadList();
+        let total = 0;
+        list.forEach((x) => (total += Number(x.amount) || 0));
+        document.getElementById('recCount').textContent = list.length;
+        document.getElementById('recTotal').textContent = total.toLocaleString('vi-VN') + ' ₫';
+
+        const tbody = document.getElementById('recTableBody');
+        if (list.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="6" class="text-center">Chưa có lượt tiếp khách nào.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = list
+          .map((item, idx) => {
+            const timeShort = new Date(item.timestamp).toLocaleTimeString('vi-VN');
+            const imgHtml = item.evidenceUrl
+              ? `<img src="${item.evidenceUrl}" class="thumb-img" title="Nhấn để xem" onclick="window.open('${item.evidenceUrl}')" />`
+              : '<span class="hint-text">—</span>';
+            return `
+              <tr>
+                <td class="num">${timeShort}</td>
+                <td><strong>${item.name}</strong>${item.alias ? ` (${item.alias})` : ''}</td>
+                <td>${item.relation}</td>
+                <td class="text-right num"><strong>${Number(item.amount).toLocaleString('vi-VN')} ₫</strong></td>
+                <td>${imgHtml}</td>
+                <td class="text-center"><button class="btn-icon" data-del-rec="${idx}">✕</button></td>
+              </tr>`;
+          })
+          .join('');
+      }
+
+      document.getElementById('recForm').addEventListener('submit', function (e) {
+        e.preventDefault();
+        const list = loadList();
+        const ts = currentTimestamp || new Date().toISOString();
+        list.unshift({
+          name: document.getElementById('recName').value.trim(),
+          relation: document.getElementById('recRelation').value.trim(),
+          alias: document.getElementById('recAlias').value.trim(),
+          eventType: document.getElementById('recEvent').value,
+          proxyOrGroup: document.getElementById('recProxy').value.trim(),
+          amount: Number(document.getElementById('recAmount').value) || 0,
+          note: document.getElementById('recNote').value.trim(),
+          timestamp: ts,
+          evidenceUrl: currentPhotoDataUrl
+        });
+        saveList(list);
+        e.target.reset();
+        currentPhotoDataUrl = '';
+        currentTimestamp = '';
+        document.getElementById('photoPreview').classList.add('hidden');
+        document.getElementById('recName').focus();
+        render();
+        toast('Đã ghi nhận lượt tiếp khách.');
+      });
+
+      document.getElementById('recTableBody').addEventListener('click', function (e) {
+        const btn = e.target.closest('[data-del-rec]');
+        if (!btn) return;
+        const idx = Number(btn.dataset.delRec);
+        const list = loadList();
+        list.splice(idx, 1);
+        saveList(list);
+        render();
+      });
+
+      document.getElementById('btnClearReception').addEventListener('click', function () {
+        if (confirm('Xóa toàn bộ danh sách tạm tại bàn?')) {
+          saveList([]);
+          render();
+        }
+      });
+
+      document.getElementById('btnMergeToMain').addEventListener('click', function () {
+        const list = loadList();
+        if (list.length === 0) return toast('Chưa có dữ liệu để đổ vào Lịch Sử.', true);
+        if (!confirm(`Đổ ${list.length} lượt tiếp khách (chiều Họ đi tôi) vào Sổ Chính?`)) return;
+
+        const today = new Date().toISOString().slice(0, 10);
+        list.slice().reverse().forEach((item) => {
+          window.LedgerStore.addOrUpdateTransaction({
+            name: item.name,
+            relation: item.relation,
+            alias: item.alias,
+            direction: 'THEY_TO_ME',
+            date: item.timestamp ? item.timestamp.slice(0, 10) : today,
+            eventType: item.eventType,
+            giftType: 'Tiền mặt',
+            giftDesc: '',
+            amount: item.amount,
+            note: item.note,
+            proxyOrGroup: item.proxyOrGroup,
+            timestamp: item.timestamp,
+            evidenceUrl: item.evidenceUrl ? '[Photo Evidence Saved]' : ''
+          });
+        });
+
+        saveList([]);
+        render();
+        toast(`✅ Đã đổ ${list.length} giao dịch vào Sổ Chính!`);
+      });
+
+      document.getElementById('btnExportReception').addEventListener('click', function () {
+        const blob = new Blob([JSON.stringify(loadList(), null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `SoTiepKhach-${new Date().toISOString().slice(0, 10)}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>
