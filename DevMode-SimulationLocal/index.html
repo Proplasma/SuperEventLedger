@@ -19,6 +19,10 @@
     </div>
 
     <div class="topbar-actions">
+      <button id="btnSyncBadge" class="btn btn-secondary" type="button" title="Trạng thái kết nối Google Sheet">
+        ⚪ Offline
+      </button>
+
       <button id="btnToggleTheme" class="btn btn-secondary" type="button" title="Chuyển chế độ Sáng / Tối">
         ☀️ Sáng
       </button>
@@ -32,6 +36,8 @@
           ⚙ Dữ liệu ▾
         </button>
         <div id="dataMenuDropdown" class="dropdown-menu hidden">
+          <button id="btnOpenSyncModal" type="button">🔗 Kết nối Google Sheet</button>
+          <hr />
           <button id="btnExportJson" type="button">⬇ Xuất file JSON (Backup)</button>
           <button id="btnImportJson" type="button">⬆ Nhập file JSON</button>
           <input id="fileImportInput" type="file" accept=".json" class="hidden" />
@@ -381,10 +387,50 @@
     </div>
   </div>
 
+  <!-- MODAL: KẾT NỐI GOOGLE SHEET -->
+  <div id="syncModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>🔗 Kết nối Database Google Sheet</h2>
+        <button id="btnCloseSyncModal" class="btn-icon" type="button">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="hint-text" style="margin-bottom:12px;">
+          Khi bật kết nối, mọi giao dịch thêm/sửa/xóa trên Web này sẽ tự động đồng bộ thẳng vào Google Sheet của bạn.
+        </p>
+        <div class="form-group">
+          <label for="syncUrlInput">Apps Script Web App URL</label>
+          <input id="syncUrlInput" type="url" placeholder="https://script.google.com/macros/s/.../exec" />
+        </div>
+        <div class="form-group">
+          <label for="syncTokenInput">Mã bảo mật (SYNC_TOKEN)</label>
+          <input id="syncTokenInput" type="password" placeholder="Nhập mã bí mật đã cài trên Google Sheet" />
+        </div>
+        <div class="form-group" style="flex-direction:row;align-items:center;gap:8px;margin-top:8px;">
+          <input id="syncEnabledInput" type="checkbox" style="width:auto;" />
+          <label for="syncEnabledInput" style="margin:0;">Bật tự động đồng bộ 2 chiều khi thao tác</label>
+        </div>
+        <div id="syncLastInfo" class="hint-text" style="margin-top:8px;"></div>
+        <div class="modal-footer" style="justify-content:space-between;flex-wrap:wrap;">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button id="btnPullFromSheet" type="button" class="btn btn-secondary btn-sm">⬇ Kéo từ Sheet về Web</button>
+            <button id="btnPushToSheet" type="button" class="btn btn-secondary btn-sm">⬆ Đẩy Web lên Sheet</button>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button id="btnCancelSyncModal" type="button" class="btn btn-secondary">Đóng</button>
+            <button id="btnSaveSyncConfig" type="button" class="btn btn-primary">💾 Lưu cấu hình</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div id="toastContainer" class="toast-container"></div>
 
   <script src="logger.js"></script>
+  <script src="personal-seed.local.js"></script>
   <script src="store.js"></script>
+  <script src="sync.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

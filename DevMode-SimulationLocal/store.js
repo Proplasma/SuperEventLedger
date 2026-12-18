@@ -37,6 +37,9 @@
   }
 
   function createSeedData() {
+    if (global.PERSONAL_SEED_DATA) {
+      return JSON.parse(JSON.stringify(global.PERSONAL_SEED_DATA));
+    }
     const characters = [
       { id: 'NV001', name: 'Nguyễn Bằng Đô', relation: 'Đồng nghiệp', alias: 'Team Backend' },
       { id: 'NV002', name: 'Ngọc Huy', relation: 'Bạn cấp 3', alias: '' },
@@ -163,6 +166,12 @@
         return seeded;
       }
       const parsed = JSON.parse(raw);
+      if (global.PERSONAL_SEED_DATA && !localStorage.getItem('superEventLedger_personalApplied_v1')) {
+        const personal = createSeedData();
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(personal));
+        localStorage.setItem('superEventLedger_personalApplied_v1', '1');
+        return personal;
+      }
       return {
         version: 1,
         settings: { ...DEFAULT_SETTINGS, ...(parsed.settings || {}) },

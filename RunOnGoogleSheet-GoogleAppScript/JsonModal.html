@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; margin: 0; padding: 14px; background: #0f172a; color: #f1f5f9; font-size: 13px; }
+    textarea { width: 100%; height: 320px; background: #1e293b; color: #e2e8f0; border: 1px solid #334155; border-radius: 8px; padding: 10px; font-family: monospace; font-size: 12px; box-sizing: border-box; }
+    .actions { display: flex; gap: 8px; margin: 10px 0; flex-wrap: wrap; }
+    button { padding: 8px 12px; border: none; border-radius: 6px; font-weight: 600; cursor: pointer; background: #3b82f6; color: #fff; }
+    button.sec { background: #334155; }
+    button.warn { background: #dc2626; }
+    #status { margin-top: 8px; font-size: 12px; color: #34d399; }
+  </style>
+</head>
+<body>
+  <div id="jsonMode" style="display:none;">
+    <div class="actions">
+      <button onclick="loadExport()">🔄 Tải JSON hiện tại</button>
+      <button class="sec" onclick="copyText()">📋 Copy JSON</button>
+      <button class="warn" onclick="runImport()">⬆ Nhập đè từ JSON bên dưới</button>
+    </div>
+  </div>
+
+  <div id="debugMode" style="display:none;">
+    <div class="actions">
+      <button onclick="loadDebug()">🔄 Tải lại Log lỗi</button>
+      <button class="sec" onclick="copyText()">📋 Copy Debug Report (1 chạm)</button>
+    </div>
+  </div>
+
+  <textarea id="box" placeholder="Đang tải dữ liệu..."></textarea>
+  <div id="status"></div>
+
+  <script>
+    const mode = '<?= initialMode ?>';
+
+    function setStatus(txt, isErr) {
+      const el = document.getElementById('status');
+      el.style.color = isErr ? '#f87171' : '#34d399';
+      el.textContent = txt;
+    }
+
+    function loadExport() {
+      setStatus('Đang xuất JSON...');
+      google.script.run.withSuccessHandler(function (txt) {
+        document.getElementById('box').value = txt;
+        setStatus('✅ Đã tải xong JSON chuẩn SuperEventLedger.');
+      }).exportAllAsJson();
+    }
+
+    function runImport() {
+      const txt = document.getElementById('box').value.trim();
+      if (!txt) return setStatus('Chưa có dữ liệu JSON để nhập.', true);
+      if (!confirm('Nhập JSON sẽ thay thế toàn bộ Nhân Vật & Lịch Sử trên Sheet hiện tại. Tiếp tục?')) return;
+      setStatus('Đang nhập dữ liệu...');
+      google.script.run
+        .withSuccessHandler(function () {
+          setStatus('✅ Đã nhập JSON và tính lại toàn bộ bảng thành công!');
+        })
+        .withFailureHandler(function (err) {
+          setStatus('❌ Lỗi: ' + err.message, true);
+        })
+        .importFromJson(txt);
+    }
+
+    function loadDebug() {
+      setStatus('Đang đọc _DebugLog...');
+      google.script.run.withSuccessHandler(function (txt) {
+        document.getElementById('box').value = txt;
+        setStatus('✅ Sẵn sàng copy báo cáo lỗi.');
+      }).getDebugReportMarkdown();
+    }
+
+    function copyText() {
+      const box = document.getElementById('box');
+      box.select();
+      navigator.clipboard.writeText(box.value).then(
+        function () { setStatus('📋 Đã copy vào clipboard!'); },
+        function () { document.execCommand('copy'); setStatus('📋 Đã copy!'); }
+      );
+    }
+
+    if (mode === 'debug') {
+      document.getElementById('debugMode').style.display = 'block';
+      loadDebug();
+    } else {
+      document.getElementById('jsonMode').style.display = 'block';
+      loadExport();
+    }
+  </script>
+</body>
+</html>

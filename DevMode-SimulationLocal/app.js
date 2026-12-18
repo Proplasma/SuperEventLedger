@@ -4,6 +4,7 @@
 (function () {
   const Store = window.LedgerStore;
   const Logger = window.AppLogger;
+  const Sync = window.SheetSync;
 
   let activeTab = 'quick-search';
   let selectedCharId = null;
@@ -462,6 +463,19 @@
     localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
   }
 
+  function updateSyncBadge() {
+    const btn = document.getElementById('btnSyncBadge');
+    if (!btn || !Sync) return;
+    const cfg = Sync.loadConfig();
+    if (cfg.enabled && cfg.url && cfg.token) {
+      btn.textContent = '🟢 Đã nối Sheet';
+    } else if (cfg.url && cfg.token) {
+      btn.textContent = '🟡 Sẵn sàng nối Sheet';
+    } else {
+      btn.textContent = '⚪ Offline';
+    }
+  }
+
   // Event bindings
   function init() {
     applyTheme(localStorage.getItem(THEME_KEY) || 'dark');
@@ -474,7 +488,25 @@
 
     Logger.subscribe(renderDebugModal);
     renderDebugModal(Logger.getSnapshot());
+    updateSyncBadge();
     renderAll();
+
+    if (Sync) {
+      const cfg = Sync.loadConfig();
+      if (cfg.enabled && cfg.url && cfg.token) {
+        Sync.pullFromSheet(cfg)
+          .then((remoteData) => {
+            Store.importJson(JSON.stringify(remoteData));
+            renderAll();
+            updateSyncBadge();
+            showToast('🔄 Đã đồng bộ dữ liệu mới nhất từ Google Sheet.');
+          })
+          .catch((err) => {
+            Logger.captureError('sync.autoPull', err);
+            showToast('Không thể tự động kéo từ Google Sheet: ' + err.message, true);
+          });
+      }
+    }
 
     // Tabs
     document.querySelectorAll('.tab-btn').forEach((btn) => {
@@ -529,11 +561,20 @@
       const delTxBtn = e.target.closest('[data-del-tx]');
       if (delTxBtn) {
         e.stopPropagation();
-        if (confirm(`Xóa giao dịch ${delTxBtn.dataset.delTx}?`)) {
-          runAction('deleteTx:' + delTxBtn.dataset.delTx, () => {
-            Store.deleteTransaction(delTxBtn.dataset.delTx);
+        const txId = delTxBtn.dataset.delTx;
+        if (confirm(`Xóa giao dịch ${txId}?`)) {
+          runAction('deleteTx:' + txId, () => {
+            Store.deleteTransaction(txId);
             renderAll();
             showToast('Đã xóa giao dịch.');
+            if (Sync && Sync.loadConfig().enabled) {
+              Sync.pushDeleteTx(txId)
+                .then(() => showToast('☁️ Đã xóa trên Google Sheet.'))
+                .catch((err) => {
+                  Logger.captureError('sync.pushDeleteTx', err, { txId });
+                  showToast('Lỗi đồng bộ xóa lên Sheet: ' + err.message, true);
+                });
+            }
           });
         }
         return;
@@ -618,6 +659,20 @@
         closeTxModal();
         renderAll();
         showToast('Đã lưu giao dịch ' + saved.txId);
+
+        if (Sync && Sync.loadConfig().enabled) {
+          Sync.pushUpsertTx(saved)
+            .then((remoteData) => {
+              Store.importJson(JSON.stringify(remoteData));
+              renderAll();
+              updateSyncBadge();
+              showToast('☁️ Đã đồng bộ lên Google Sheet.');
+            })
+            .catch((err) => {
+              Logger.captureError('sync.pushUpsertTx', err, { txId: saved.txId });
+              showToast('Đã lưu ở máy, nhưng lỗi đẩy lên Sheet: ' + err.message, true);
+            });
+        }
       });
     });
 
@@ -709,6 +764,80 @@
     document.getElementById('btnOpenDebug').addEventListener('click', () => {
       renderDebugModal(Logger.getSnapshot());
       document.getElementById('debugModal').classList.remove('hidden');
+    });
+
+    // Sync Modal
+    function openSyncModal() {
+      const cfg = Sync.loadConfig();
+      document.getElementById('syncUrlInput').value = cfg.url;
+      document.getElementById('syncTokenInput').value = cfg.token;
+      document.getElementById('syncEnabledInput').checked = cfg.enabled;
+      document.getElementById('syncLastInfo').textContent = cfg.lastSyncedAt
+        ? 'Lần đồng bộ gần nhất: ' + cfg.lastSyncedAt
+        : 'Chưa từng đồng bộ với Google Sheet.';
+      document.getElementById('syncModal').classList.remove('hidden');
+    }
+
+    function readSyncFormCfg() {
+      return {
+        url: document.getElementById('syncUrlInput').value,
+        token: document.getElementById('syncTokenInput').value,
+        enabled: document.getElementById('syncEnabledInput').checked,
+        lastSyncedAt: Sync.loadConfig().lastSyncedAt
+      };
+    }
+
+    document.getElementById('btnSyncBadge').addEventListener('click', openSyncModal);
+    document.getElementById('btnOpenSyncModal').addEventListener('click', openSyncModal);
+    document.getElementById('btnCloseSyncModal').addEventListener('click', () => {
+      document.getElementById('syncModal').classList.add('hidden');
+    });
+    document.getElementById('btnCancelSyncModal').addEventListener('click', () => {
+      document.getElementById('syncModal').classList.add('hidden');
+    });
+
+    document.getElementById('btnSaveSyncConfig').addEventListener('click', () => {
+      runAction('saveSyncConfig', () => {
+        Sync.saveConfig(readSyncFormCfg());
+        updateSyncBadge();
+        document.getElementById('syncModal').classList.add('hidden');
+        showToast('Đã lưu cấu hình đồng bộ Google Sheet.');
+      });
+    });
+
+    document.getElementById('btnPullFromSheet').addEventListener('click', async () => {
+      try {
+        Logger.logBreadcrumb('sync.manualPull');
+        const cfg = Sync.saveConfig(readSyncFormCfg());
+        const remoteData = await Sync.pullFromSheet(cfg);
+        Store.importJson(JSON.stringify(remoteData));
+        selectedCharId = null;
+        renderAll();
+        updateSyncBadge();
+        document.getElementById('syncModal').classList.add('hidden');
+        showToast('✅ Đã kéo dữ liệu từ Google Sheet về Web!');
+      } catch (err) {
+        Logger.captureError('sync.manualPull', err);
+        showToast('Lỗi kéo từ Sheet: ' + err.message, true);
+      }
+    });
+
+    document.getElementById('btnPushToSheet').addEventListener('click', async () => {
+      if (!confirm('Đẩy toàn bộ dữ liệu hiện tại trên Web lên ghi đè Google Sheet?')) return;
+      try {
+        Logger.logBreadcrumb('sync.manualPush');
+        const cfg = Sync.saveConfig(readSyncFormCfg());
+        const localObj = JSON.parse(Store.exportJson());
+        const remoteData = await Sync.pushImportAll(localObj, cfg);
+        Store.importJson(JSON.stringify(remoteData));
+        renderAll();
+        updateSyncBadge();
+        document.getElementById('syncModal').classList.add('hidden');
+        showToast('✅ Đã đẩy toàn bộ dữ liệu lên Google Sheet!');
+      } catch (err) {
+        Logger.captureError('sync.manualPush', err);
+        showToast('Lỗi đẩy lên Sheet: ' + err.message, true);
+      }
     });
     document.getElementById('btnCloseDebugModal').addEventListener('click', () => {
       document.getElementById('debugModal').classList.add('hidden');
