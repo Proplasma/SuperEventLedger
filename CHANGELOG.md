@@ -2,6 +2,13 @@
 
 Tất cả các thay đổi đáng chú ý của dự án **SuperEventLedger** được ghi nhận tại đây.
 
+## [0.5.7] - 2026-12-18
+### Changed
+- Tối ưu lại toàn bộ bố cục `DevMode-SimulationLocal/reception.html` vừa khít **1 màn hình duy nhất (`100vh`)** không cần cuộn trang khi nhập liệu:
+  - Khung Camera thu gọn chiều cao `156px`, thanh Ghim quan hệ & các nút chế độ nén gọn 1 dòng.
+  - Hộp Hướng dẫn thu gọn thành nút `?` bật/tắt khi cần.
+  - Bảng danh sách bên phải tự cuộn độc lập bên trong khung, giữ cố định hoàn toàn khu vực nhập liệu bên trái.
+
 ## [0.5.6] - 2026-12-18
 ### Added
 - Thêm chế độ **Tiếp nhận (Chưa bóc)** tại sảnh trong `reception.html`:

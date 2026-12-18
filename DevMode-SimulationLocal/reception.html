@@ -6,45 +6,68 @@
   <title>Chụp, Quay Video & Ghi Siêu Tốc (300 Phong Bì) — SuperEventLedger</title>
   <link rel="stylesheet" href="styles.css" />
   <style>
-    .rec-grid { display: grid; grid-template-columns: minmax(340px, 430px) minmax(0, 1fr); gap: 16px; align-items: start; }
-    .rec-grid > section { min-width: 0; }
-    .topbar-inner { flex-wrap: wrap; }
-    .brand { min-width: 0; flex: 1 1 280px; }
-    .brand h1 { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; line-height: 1.3; }
+    html, body { height: 100%; }
+    .container { max-width: 1400px; margin: 0 auto; padding: 10px 16px; }
+    .topbar-inner { max-width: 1400px; padding: 7px 16px; flex-wrap: wrap; }
+    .brand { min-width: 0; flex: 1 1 240px; }
+    .brand h1 { font-size: 14.5px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; line-height: 1.25; }
+    .brand-sub { font-size: 11px; }
     .topbar-actions { flex-wrap: wrap; align-items: center; }
     .btn { justify-content: center; white-space: nowrap; line-height: 1.25; }
-    .cam-box { position: relative; background: #000; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; aspect-ratio: 4/3; display: flex; align-items: center; justify-content: center; }
+
+    /* Single-screen 100vh cockpit on desktop */
+    .rec-grid { display: grid; grid-template-columns: minmax(360px, 430px) minmax(0, 1fr); gap: 12px; align-items: stretch; height: calc(100vh - 68px); }
+    .rec-grid > section { min-width: 0; display: flex; flex-direction: column; overflow: hidden; padding: 12px; }
+    .left-cockpit { overflow-y: auto !important; gap: 8px; }
+    .right-list-card { height: 100%; }
+    .right-table-scroll { flex: 1; min-height: 0; overflow-y: auto; }
+
+    .cam-box { position: relative; background: #000; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; height: 156px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
     .cam-box video { width: 100%; height: 100%; object-fit: cover; }
-    .cam-overlay { position: absolute; top: 8px; left: 8px; right: 8px; display: flex; justify-content: space-between; align-items: center; pointer-events: none; gap: 6px; }
-    .cam-badge { background: rgba(0,0,0,0.76); color: #fbbf24; font-family: "JetBrains Mono", monospace; font-size: 11px; padding: 3px 8px; border-radius: 4px; }
+    .cam-overlay { position: absolute; top: 6px; left: 6px; right: 6px; display: flex; justify-content: space-between; align-items: center; pointer-events: none; gap: 6px; }
+    .cam-badge { background: rgba(0,0,0,0.76); color: #fbbf24; font-family: "JetBrains Mono", monospace; font-size: 10.5px; padding: 2px 6px; border-radius: 4px; }
     .cam-badge-rec { background: rgba(220, 38, 38, 0.9); color: #fff; font-weight: 700; }
-    .cam-controls { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; align-items: center; }
-    .pin-bar { background: var(--surface-alt); border: 1px solid var(--border); border-radius: 6px; padding: 10px; margin-bottom: 12px; }
-    .pin-row { display: flex; gap: 6px; align-items: center; margin-top: 4px; }
-    .pin-row input { flex: 1; min-width: 0; padding: 6px 9px; border: 1px solid var(--border); border-radius: 5px; background: var(--surface); color: var(--text); font-size: 13px; }
-    .speed-input { width: 100%; padding: 10px 12px; font-size: 14.5px; font-family: "JetBrains Mono", monospace; border: 2px solid var(--gh-link, var(--accent)); border-radius: 6px; background: var(--surface-alt); color: var(--text); outline: none; transition: border-color 0.15s, box-shadow 0.15s; }
-    .step-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, 1.15fr); gap: 8px; }
+    .cam-controls { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; flex-shrink: 0; }
+    .cam-controls .btn-sm { padding: 4px 8px; font-size: 11.5px; }
+
+    .pin-bar { background: var(--surface-alt); border: 1px solid var(--border); border-radius: 6px; padding: 7px 9px; flex-shrink: 0; }
+    .pin-row { display: flex; gap: 6px; align-items: center; }
+    .pin-row input { flex: 1; min-width: 0; padding: 5px 8px; border: 1px solid var(--border); border-radius: 5px; background: var(--surface); color: var(--text); font-size: 12.5px; }
+    .pin-chips { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 5px; }
+    .pin-chips .chip-amount { padding: 2px 6px; font-size: 11px; }
+
+    .speed-input { width: 100%; padding: 8px 10px; font-size: 13.5px; font-family: "JetBrains Mono", monospace; border: 2px solid var(--gh-link, var(--accent)); border-radius: 6px; background: var(--surface-alt); color: var(--text); outline: none; transition: border-color 0.15s, box-shadow 0.15s; }
+    .step-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, 1.15fr); gap: 6px; }
     .step-grid > div { min-width: 0; }
-    .step-grid label { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 3px; }
-    .step-input { width: 100%; min-width: 0; padding: 9px 10px; font-size: 13.5px; font-family: "JetBrains Mono", monospace; border: 1.5px solid var(--border); border-radius: 6px; background: var(--surface-alt); color: var(--text); outline: none; transition: border-color 0.15s, box-shadow 0.15s; }
+    .step-grid label { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 2px; font-size: 11px; color: var(--text-muted); }
+    .step-input { width: 100%; min-width: 0; padding: 7px 8px; font-size: 13px; font-family: "JetBrains Mono", monospace; border: 1.5px solid var(--border); border-radius: 6px; background: var(--surface-alt); color: var(--text); outline: none; transition: border-color 0.15s, box-shadow 0.15s; }
     input:hover, select:hover, .speed-input:hover, .step-input:hover,
     input:focus, select:focus, .speed-input:focus, .step-input:focus {
       border-color: #22c55e !important;
-      box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.25);
+      box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.25);
     }
-    .live-preview-bar { margin-top: 8px; padding: 7px 10px; border-radius: 6px; background: var(--surface-alt); border: 1px dashed var(--border); font-family: "JetBrains Mono", monospace; font-size: 12px; color: #3fb950; overflow-wrap: anywhere; }
-    .guide-box { margin-top: 10px; padding: 9px 11px; border-radius: 6px; background: var(--surface-alt); border: 1px solid var(--border); font-size: 12px; color: var(--text-muted); line-height: 1.55; overflow-wrap: anywhere; }
+    .live-preview-bar { margin-top: 5px; padding: 5px 8px; border-radius: 5px; background: var(--surface-alt); border: 1px dashed var(--border); font-family: "JetBrains Mono", monospace; font-size: 11.5px; color: #3fb950; overflow-wrap: anywhere; }
+    .guide-box { margin-top: 6px; padding: 7px 9px; border-radius: 6px; background: var(--surface-alt); border: 1px solid var(--border); font-size: 11.5px; color: var(--text-muted); line-height: 1.45; overflow-wrap: anywhere; }
     .guide-box strong { color: var(--text); }
-    .thumb-img { width: 52px; height: 39px; object-fit: cover; border-radius: 4px; border: 1px solid var(--border); cursor: pointer; display: block; }
-    .mode-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
-    .mode-pill { flex: 1 1 115px; display: flex; align-items: center; justify-content: center; text-align: center; padding: 7px 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface-alt); color: var(--text-muted); font-family: inherit; font-weight: 600; font-size: 12px; line-height: 1.3; cursor: pointer; }
-    .sub-pills { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
-    .amt-pending-wrap { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+    .thumb-img { width: 44px; height: 32px; object-fit: cover; border-radius: 4px; border: 1px solid var(--border); cursor: pointer; display: block; }
+    .mode-pills { display: flex; flex-wrap: wrap; gap: 5px; flex-shrink: 0; }
+    .mode-pill { flex: 1 1 100px; display: flex; align-items: center; justify-content: center; text-align: center; padding: 5px 7px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface-alt); color: var(--text-muted); font-family: inherit; font-weight: 600; font-size: 11.5px; line-height: 1.25; cursor: pointer; }
     .mode-pill.active { border-color: var(--gh-link, var(--accent)); color: var(--text); background: var(--accent-soft); }
-    .video-seek-btn { background: var(--accent-soft); border: 1px solid var(--gh-link, var(--accent)); color: var(--gh-link, var(--text)); border-radius: 4px; padding: 3px 7px; font-family: "JetBrains Mono", monospace; font-size: 11.5px; cursor: pointer; white-space: nowrap; }
-    .data-table td.wrap-cell { white-space: normal; min-width: 130px; max-width: 240px; word-break: break-word; }
-    @media (max-width: 980px) { .rec-grid { grid-template-columns: 1fr; } }
-    @media (max-width: 520px) { .step-grid { grid-template-columns: 1fr; } }
+    .sub-pills { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-bottom: 6px; }
+    .amt-pending-wrap { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; }
+    .video-seek-btn { background: var(--accent-soft); border: 1px solid var(--gh-link, var(--accent)); color: var(--gh-link, var(--text)); border-radius: 4px; padding: 2px 6px; font-family: "JetBrains Mono", monospace; font-size: 11px; cursor: pointer; white-space: nowrap; }
+    .data-table th, .data-table td { padding: 7px 8px; font-size: 12.5px; }
+    .data-table td.wrap-cell { white-space: normal; min-width: 120px; max-width: 220px; word-break: break-word; }
+    @media (max-width: 980px) {
+      html, body { height: auto; }
+      .rec-grid { grid-template-columns: 1fr; height: auto; }
+      .rec-grid > section { overflow: visible; }
+      .right-table-scroll { max-height: 460px; }
+    }
+    @media (max-width: 520px) {
+      .step-grid { grid-template-columns: 1fr; }
+      .sub-pills { grid-template-columns: 1fr; }
+    }
   </style>
 </head>
 <body>
@@ -69,7 +92,7 @@
   <main class="container">
     <div class="rec-grid">
       <!-- Cột trái: Camera + Quay Video + Ghim quan hệ + Nhập siêu tốc -->
-      <section class="card">
+      <section class="card left-cockpit">
         <div class="mode-pills">
           <button id="pillCheckinMode" type="button" class="mode-pill">Tiếp nhận (Chưa bóc)</button>
           <button id="pillSpeedMode" type="button" class="mode-pill active">Kiểm tiền siêu tốc</button>
@@ -77,35 +100,29 @@
         </div>
 
         <!-- MODE 0: Bàn Tiếp Nhận (Chưa bóc phong bì - chưa biết số tiền) -->
-        <form id="checkinForm" class="hidden" style="margin-bottom:12px;">
+        <form id="checkinForm" class="hidden">
           <div class="form-group">
-            <label for="checkinName">Tên người gửi phong bì * (Nhấn Enter để ghi ngay)</label>
+            <label for="checkinName">Tên người gửi * (Enter để ghi ngay)</label>
             <input id="checkinName" class="step-input" type="text" placeholder="vd: Nguyễn Xuân Giang" autocomplete="off" required />
           </div>
           <div class="form-group">
             <label for="checkinNote">Ghi chú / Gửi hộ (tùy chọn)</label>
-            <input id="checkinNote" class="step-input" type="text" placeholder="vd: Nhờ Hùng gửi, đi cùng vợ..." autocomplete="off" />
+            <input id="checkinNote" class="step-input" type="text" placeholder="vd: Nhờ Hùng gửi..." autocomplete="off" />
           </div>
-          <button type="submit" class="btn btn-primary" style="width:100%;margin-top:8px;">
+          <button type="submit" class="btn btn-primary btn-sm" style="width:100%;margin-top:6px;padding:8px;">
             Ghi nhận tiếp nhận (Chưa bóc)
           </button>
-          <div class="guide-box">
-            <strong>Dành cho bàn tiếp nhận tại sảnh:</strong> Chỉ cần ghi nhanh <strong>Tên + Nhóm đang ghim</strong> khi khách thả phong bì vào thùng (chưa cần xé phong bì). Cuối buổi sang tab <strong>Kiểm tiền siêu tốc</strong> bấm <strong>+ Nhập tiền</strong> ở từng dòng để điền số tiền & chụp ảnh.
-          </div>
         </form>
 
         <!-- Ghim Mối Quan Hệ -->
         <div class="pin-bar">
-          <div style="display:flex;justify-content:space-between;align-items:center;">
-            <label for="pinnedRelationInput" style="font-size:12px;font-weight:600;">Ghim mối quan hệ (nhóm phong bì đang lọc)</label>
-            <button id="btnPinToggle" type="button" class="btn btn-secondary btn-sm" style="padding:2px 8px;font-size:11.5px;">Đang ghim: Bật</button>
-          </div>
           <div class="pin-row">
-            <input id="pinnedRelationInput" type="text" value="Đồng nghiệp" placeholder="vd: Đồng nghiệp, Bạn Bè Cấp 3..." />
+            <input id="pinnedRelationInput" type="text" value="Đồng nghiệp" placeholder="Nhóm quan hệ..." />
+            <button id="btnPinToggle" type="button" class="btn btn-secondary btn-sm" style="padding:4px 8px;font-size:11px;">Ghim: Bật</button>
           </div>
-          <div class="quick-amounts" style="margin-top:6px;">
+          <div class="pin-chips">
             <button type="button" class="chip-amount" onclick="setPinnedRel('Đồng nghiệp')">Đồng nghiệp</button>
-            <button type="button" class="chip-amount" onclick="setPinnedRel('Bạn Bè Cấp 3')">Bạn Bè Cấp 3</button>
+            <button type="button" class="chip-amount" onclick="setPinnedRel('Bạn Bè Cấp 3')">Cấp 3</button>
             <button type="button" class="chip-amount" onclick="setPinnedRel('Đồng Niên')">Đồng Niên</button>
             <button type="button" class="chip-amount" onclick="setPinnedRel('Họ hàng')">Họ hàng</button>
             <button type="button" class="chip-amount" onclick="setPinnedRel('Hàng Xóm')">Hàng Xóm</button>
@@ -115,49 +132,49 @@
         <!-- Live Camera Viewfinder -->
         <div class="cam-box">
           <video id="camVideo" autoplay playsinline muted class="hidden"></video>
-          <div id="camPlaceholder" class="hint-text" style="padding:16px;text-align:center;">
-            Bấm <strong>Bật Camera</strong> để giơ phong bì lên chụp & quay video toàn bộ quá trình.
+          <div id="camPlaceholder" class="hint-text" style="padding:12px;text-align:center;font-size:12px;">
+            Bấm <strong>Bật Cam</strong> để chụp & quay video phong bì.
           </div>
           <div class="cam-overlay">
-            <span id="camLiveStamp" class="cam-badge hidden">LIVE · READY</span>
+            <span id="camLiveStamp" class="cam-badge hidden">LIVE</span>
             <span id="camRecTimer" class="cam-badge cam-badge-rec hidden">REC 00:00</span>
           </div>
         </div>
 
         <div class="cam-controls">
-          <button id="btnStartCam" type="button" class="btn btn-primary btn-sm">Bật Camera</button>
+          <button id="btnStartCam" type="button" class="btn btn-primary btn-sm">Bật Cam</button>
           <button id="btnToggleRec" type="button" class="btn btn-secondary btn-sm hidden">Quay Video</button>
           <button id="btnFlipCam" type="button" class="btn btn-secondary btn-sm hidden">Đổi Cam</button>
           <button id="btnStopCam" type="button" class="btn btn-secondary btn-sm hidden">Tắt Cam</button>
           <label class="btn btn-secondary btn-sm" style="margin:0;cursor:pointer;">
-            Chọn file ảnh
+            Chọn ảnh
             <input id="recPhotoFallback" type="file" accept="image/*" capture="environment" class="hidden" />
           </label>
         </div>
-        <div id="fallbackPreviewWrap" class="hidden" style="margin-top:8px;">
-          <img id="fallbackPreviewImg" style="max-height:100px;border-radius:6px;border:1px solid var(--border);" alt="Ảnh đã chọn" />
+        <div id="fallbackPreviewWrap" class="hidden">
+          <img id="fallbackPreviewImg" style="max-height:70px;border-radius:5px;border:1px solid var(--border);" alt="Ảnh đã chọn" />
         </div>
 
         <!-- MODE 1: Nhập siêu tốc (Song song: 1 dòng HOẶC Enter từng ô) -->
-        <div id="speedSection" style="margin-top:12px;">
+        <div id="speedSection">
           <div class="sub-pills">
-            <button id="subPillStep" type="button" class="mode-pill active" style="padding:7px 10px;font-size:12.5px;">Kiểu 1: Enter nối tiếp (Tên ↵ Tiền ↵ Ghi chú)</button>
-            <button id="subPillLine" type="button" class="mode-pill" style="padding:7px 10px;font-size:12.5px;">Kiểu 2: Gõ 1 dòng (ngăn cách 2 Space hoặc |)</button>
+            <button id="subPillStep" type="button" class="mode-pill active">Enter nối tiếp (↵)</button>
+            <button id="subPillLine" type="button" class="mode-pill">1 dòng (2 Space / |)</button>
           </div>
 
           <!-- Kiểu A: Enter nối tiếp 3 ô -->
           <form id="stepForm">
             <div class="step-grid">
               <div>
-                <label for="stepName" style="font-size:11.5px;color:var(--text-muted);">1. Tên (↵)</label>
+                <label for="stepName">1. Tên (↵)</label>
                 <input id="stepName" class="step-input" type="text" placeholder="Đô" autocomplete="off" />
               </div>
               <div>
-                <label for="stepAmount" style="font-size:11.5px;color:var(--text-muted);">2. Số tiền (↵)</label>
+                <label for="stepAmount">2. Tiền (↵)</label>
                 <input id="stepAmount" class="step-input" type="text" placeholder="100k" autocomplete="off" />
               </div>
               <div>
-                <label for="stepNote" style="font-size:11.5px;color:var(--text-muted);">3. Ghi chú (↵ Lưu)</label>
+                <label for="stepNote">3. Ghi chú (↵)</label>
                 <input id="stepNote" class="step-input" type="text" placeholder="Tiền mặt" autocomplete="off" />
               </div>
             </div>
@@ -166,30 +183,23 @@
 
           <!-- Kiểu B: 1 dòng duy nhất -->
           <form id="speedForm" class="hidden">
-            <div class="form-group">
-              <label for="speedLineInput">Gõ nhanh (ngăn cách <strong>2 dấu cách</strong> hoặc <code>|</code>): <code>Tên  300k  ghi chú</code></label>
-              <input
-                id="speedLineInput"
-                class="speed-input"
-                type="text"
-                placeholder="vd: Đô  300k  cùng phòng"
-                autocomplete="off"
-              />
-            </div>
+            <input
+              id="speedLineInput"
+              class="speed-input"
+              type="text"
+              placeholder="Gõ: Đô  300k  cùng phòng (2 Space hoặc |)"
+              autocomplete="off"
+            />
           </form>
 
-          <div class="quick-amounts" style="margin:10px 0;">
+          <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;margin:7px 0;">
             <button type="button" class="chip-amount" onclick="appendAmt('200k')">200k</button>
             <button type="button" class="chip-amount" onclick="appendAmt('300k')">300k</button>
             <button type="button" class="chip-amount" onclick="appendAmt('500k')">500k</button>
             <button type="button" class="chip-amount" onclick="appendAmt('1tr')">1tr</button>
             <button type="button" class="chip-amount" onclick="appendAmt('2tr')">2tr</button>
             <button type="button" class="chip-amount" onclick="appendAmt('5tr')">5tr</button>
-          </div>
-
-          <div class="form-group" style="margin-bottom:10px;">
-            <label for="speedEventType">Dịp sự kiện</label>
-            <select id="speedEventType">
+            <select id="speedEventType" style="margin-left:auto;padding:3px 6px;border:1px solid var(--border);border-radius:5px;background:var(--surface-alt);color:var(--text);font-size:11.5px;">
               <option value="Đám cưới">Đám cưới</option>
               <option value="Tân gia">Tân gia</option>
               <option value="Đầy tháng">Đầy tháng</option>
@@ -197,15 +207,18 @@
             </select>
           </div>
 
-          <button id="btnSpeedSaveNow" type="button" class="btn btn-primary" style="width:100%;justify-content:center;padding:10px;font-size:14px;">
-            Chụp Cam & Lưu ngay (Enter)
-          </button>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <button id="btnSpeedSaveNow" type="button" class="btn btn-primary btn-sm" style="flex:1;padding:8px;">
+              Chụp Cam & Lưu ngay (Enter)
+            </button>
+            <button id="btnToggleGuide" type="button" class="btn btn-secondary btn-sm" title="Xem hướng dẫn thao tác nhanh">?</button>
+          </div>
 
-          <div class="guide-box">
+          <div id="speedGuideBox" class="guide-box hidden">
             <strong>Hướng dẫn thao tác nhanh:</strong><br/>
-            • <strong>Kiểu Enter nối tiếp:</strong> Gõ <code>Đô</code> → nhấn <strong>Enter</strong> (tự nhảy sang ô Tiền) → gõ <code>100k</code> → nhấn <strong>Enter</strong> (tự đổi thành <code>100.000</code> và nhảy sang Ghi chú) → gõ <code>Tiền mặt</code> (hoặc bỏ trống) → nhấn <strong>Enter</strong> để <strong>Chụp & Lưu</strong>.<br/>
-            • <strong>Kiểu 1 dòng:</strong> Gõ <code>Đô  100k  Tiền mặt</code> (ngăn cách bằng <strong>2 dấu cách</strong> hoặc <code>|</code>) → nhấn <strong>Enter</strong>.<br/>
-            • <strong>Sửa nhanh tiền:</strong> Nếu lỡ gõ sai số tiền, bấm trực tiếp các nút <code>200k</code>, <code>300k</code>... ở trên để <strong>thay thế ngay</strong> số tiền cũ.
+            • <strong>Enter nối tiếp:</strong> Gõ <code>Đô</code> → <strong>Enter</strong> → <code>100k</code> → <strong>Enter</strong> (tự đổi <code>100.000</code>) → <code>Tiền mặt</code> → <strong>Enter</strong> để Chụp & Lưu.<br/>
+            • <strong>1 dòng:</strong> Gõ <code>Đô  100k  Tiền mặt</code> (2 dấu cách hoặc <code>|</code>) → <strong>Enter</strong>.<br/>
+            • <strong>Sửa nhanh tiền:</strong> Tap nút <code>200k</code>..<code>5tr</code> để thay thế ngay số tiền cũ.
           </div>
         </div>
 
@@ -246,22 +259,21 @@
       </section>
 
       <!-- Cột phải: Danh sách đã chụp -->
-      <section class="card">
-        <div class="toolbar">
+      <section class="card right-list-card">
+        <div class="toolbar" style="margin-bottom:8px;">
           <div>
-            <h2 style="margin:0;font-size:15px;">Đã ghi tại bàn: <span id="recCount" class="num">0</span> phong bì</h2>
-            <div class="hint-text">Tổng thu đã kiểm: <strong id="recTotal" class="num text-in">0 ₫</strong> · Chờ kiểm: <strong id="recPendingCount" class="num" style="color:var(--warn-color);">0</strong></div>
+            <h2 style="margin:0;font-size:14.5px;">Đã ghi: <span id="recCount" class="num">0</span> · Thu: <strong id="recTotal" class="num text-in">0 ₫</strong> · Chờ: <strong id="recPendingCount" class="num" style="color:var(--warn-color);">0</strong></h2>
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-            <select id="recFilterStatus" style="padding:5px 8px;border:1px solid var(--border);border-radius:6px;background:var(--surface-alt);color:var(--text);font-size:12px;">
+            <select id="recFilterStatus" style="padding:4px 8px;border:1px solid var(--border);border-radius:6px;background:var(--surface-alt);color:var(--text);font-size:12px;">
               <option value="ALL">Tất cả</option>
               <option value="PENDING">Chờ kiểm tiền</option>
               <option value="DONE">Đã có tiền</option>
             </select>
-            <button id="btnClearReception" type="button" class="btn btn-secondary btn-sm text-danger">Xóa toàn bộ bàn</button>
+            <button id="btnClearReception" type="button" class="btn btn-secondary btn-sm text-danger">Xóa bàn</button>
           </div>
         </div>
-        <div class="table-wrap" style="max-height:660px;overflow-y:auto;">
+        <div class="table-wrap right-table-scroll">
           <table class="data-table">
             <thead>
               <tr>
@@ -392,7 +404,11 @@
 
       document.getElementById('btnPinToggle').addEventListener('click', function () {
         isPinEnabled = !isPinEnabled;
-        this.textContent = 'Đang ghim: ' + (isPinEnabled ? 'Bật' : 'Tắt');
+        this.textContent = 'Ghim: ' + (isPinEnabled ? 'Bật' : 'Tắt');
+      });
+
+      document.getElementById('btnToggleGuide').addEventListener('click', function () {
+        document.getElementById('speedGuideBox').classList.toggle('hidden');
       });
 
       // Live Camera
@@ -414,7 +430,7 @@
           document.getElementById('btnToggleRec').classList.remove('hidden');
           document.getElementById('btnFlipCam').classList.remove('hidden');
           document.getElementById('btnStopCam').classList.remove('hidden');
-          document.getElementById('btnStartCam').textContent = 'Đang bật Cam';
+          document.getElementById('btnStartCam').textContent = 'Đang bật';
           document.getElementById('speedLineInput').focus();
         } catch (err) {
           toast('Không bật được Live Cam: ' + err.message, true);
@@ -433,7 +449,7 @@
         document.getElementById('btnToggleRec').classList.add('hidden');
         document.getElementById('btnFlipCam').classList.add('hidden');
         document.getElementById('btnStopCam').classList.add('hidden');
-        document.getElementById('btnStartCam').textContent = 'Bật Camera';
+        document.getElementById('btnStartCam').textContent = 'Bật Cam';
       }
 
       // Video Recording
