@@ -41,6 +41,103 @@
   color-scheme: dark;
 }
 
+/* ==========================================
+   PARALLEL UI THEME: GITHUB REPOSITORY
+   ========================================== */
+[data-ui="github"] {
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --surface-alt: #f6f8fa;
+  --surface-hover: #eaeef2;
+  --border: #d0d7de;
+  --text: #1f2328;
+  --text-muted: #656d76;
+  --accent: #1f883d;
+  --accent-hover: #1a7f37;
+  --accent-soft: rgba(9, 105, 218, 0.1);
+  --gh-link: #0969da;
+  --gh-tab-line: #fd8c73;
+  --in-color: #1a7f37;
+  --in-bg: #dafbe1;
+  --out-color: #cf222e;
+  --out-bg: #ffebe9;
+  --warn-color: #9a6700;
+  --warn-bg: #fff8c5;
+  --radius: 6px;
+  --shadow: none;
+}
+
+[data-ui="github"][data-theme="dark"] {
+  --bg: #0d1117;
+  --surface: #0d1117;
+  --surface-alt: #161b22;
+  --surface-hover: #21262d;
+  --border: #30363d;
+  --text: #e6edf3;
+  --text-muted: #7d8590;
+  --accent: #238636;
+  --accent-hover: #2ea043;
+  --accent-soft: rgba(56, 139, 253, 0.15);
+  --gh-link: #58a6ff;
+  --gh-tab-line: #f78166;
+  --in-color: #3fb950;
+  --in-bg: rgba(46, 160, 67, 0.15);
+  --out-color: #f85149;
+  --out-bg: rgba(248, 81, 73, 0.15);
+  --warn-color: #d29922;
+  --warn-bg: rgba(210, 153, 34, 0.15);
+  --shadow: none;
+}
+
+[data-ui="github"] body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif;
+}
+
+[data-ui="github"] .topbar {
+  background: var(--surface-alt);
+}
+
+[data-ui="github"] .brand-mark {
+  display: none;
+}
+
+[data-ui="github"] .brand-gh-icon {
+  display: flex !important;
+  color: var(--text-muted);
+}
+
+[data-ui="github"] .brand h1 {
+  color: var(--gh-link);
+  font-weight: 600;
+}
+
+[data-ui="github"] .repo-badge {
+  display: inline-block !important;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 1px 8px;
+}
+
+[data-ui="github"] .tab-btn.active {
+  border-bottom-color: var(--gh-tab-line);
+}
+
+[data-ui="github"] .person-chip.active {
+  border-color: var(--gh-link);
+  color: var(--gh-link);
+}
+
+[data-ui="github"] .suggestion-banner {
+  border-left-color: var(--gh-link);
+}
+
+[data-ui="github"] .bar-fill {
+  background: var(--gh-link);
+}
+
 * {
   box-sizing: border-box;
 }
