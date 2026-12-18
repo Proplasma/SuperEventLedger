@@ -3,6 +3,7 @@ Thumbs.db
 *.log
 *.local.js
 *.local.json
+*.local.md
 .gemini/
 
 
