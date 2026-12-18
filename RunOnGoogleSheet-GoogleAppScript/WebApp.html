@@ -79,6 +79,7 @@
     document.getElementById('fDate').value = new Date().toISOString().slice(0, 10);
 
     function vnd(n) { return (Number(n) || 0).toLocaleString('vi-VN') + ' ₫'; }
+    function esc(s) { return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
     function noTone(s) { return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase(); }
     function toggleForm() { document.getElementById('addCard').classList.toggle('hidden'); }
 
@@ -97,7 +98,7 @@
       if (q && matches.length === 1) selectedId = matches[0].id;
 
       document.getElementById('chips').innerHTML = matches.map((c) =>
-        `<button type="button" class="chip ${c.id === selectedId ? 'active' : ''}" onclick="pick('${c.id}')">${c.name} · ${c.relation}${c.alias ? ' (' + c.alias + ')' : ''}</button>`
+        `<button type="button" class="chip ${c.id === selectedId ? 'active' : ''}" onclick="pick('${c.id}')">${esc(c.name)} · ${esc(c.relation)}${c.alias ? ' (' + esc(c.alias) + ')' : ''}</button>`
       ).join('');
 
       const dCard = document.getElementById('detailCard');
@@ -114,10 +115,10 @@
 
       dCard.classList.remove('hidden');
       dCard.innerHTML = `
-        <h3 style="margin:0 0 6px;">${person.name} <span style="font-weight:400;color:var(--muted);font-size:13px;">(${person.relation}${person.alias ? ' · ' + person.alias : ''})</span></h3>
+        <h3 style="margin:0 0 6px;">${esc(person.name)} <span style="font-weight:400;color:var(--muted);font-size:13px;">(${esc(person.relation)}${person.alias ? ' · ' + esc(person.alias) : ''})</span></h3>
         <div style="font-size:13px;margin-bottom:10px;">Tôi đi họ: <strong style="color:var(--out)">${vnd(pOut)}</strong> · Họ đi tôi: <strong style="color:var(--in)">${vnd(pIn)}</strong>${lastIn ? ` · Gợi ý tối thiểu: <strong style="color:var(--link)">${vnd(sug)}</strong>` : ''}</div>
         <table><thead><tr><th>Ngày</th><th>Chiều</th><th>Dịp</th><th class="num">Giá trị</th><th>Ghi chú</th></tr></thead>
-        <tbody>${txs.map((t) => `<tr><td>${t.date}</td><td>${t.direction === 'ME_TO_THEY' ? 'Tôi đi họ' : 'Họ đi tôi'}</td><td>${t.eventType}</td><td class="num">${vnd(t.amount)}</td><td>${t.note || ''}</td></tr>`).join('')}</tbody></table>`;
+        <tbody>${txs.map((t) => `<tr><td>${esc(t.date)}</td><td>${t.direction === 'ME_TO_THEY' ? 'Tôi đi họ' : 'Họ đi tôi'}</td><td>${esc(t.eventType)}</td><td class="num">${vnd(t.amount)}</td><td>${esc(t.note || '')}</td></tr>`).join('')}</tbody></table>`;
     }
 
     window.pick = function (id) { selectedId = id; render(); };

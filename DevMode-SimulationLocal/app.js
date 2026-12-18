@@ -215,6 +215,7 @@
                   ? '<span class="pill pill-out">Tôi đi họ</span>'
                   : '<span class="pill pill-in">Họ đi tôi</span>';
               const giftText = t.giftType === 'Hiện vật' && t.giftDesc ? ` (${escapeHtml(t.giftDesc)})` : '';
+              const noteText = [t.note, t.proxyOrGroup ? `[${t.proxyOrGroup}]` : ''].filter(Boolean).join(' ');
               return `
                 <tr>
                   <td>${escapeHtml(t.date)}</td>
@@ -222,7 +223,7 @@
                   <td>${escapeHtml(t.eventType)}</td>
                   <td>${escapeHtml(t.giftType)}${giftText}</td>
                   <td class="text-right"><strong>${formatVND(t.amount)}</strong></td>
-                  <td>${escapeHtml(t.note)}</td>
+                  <td>${escapeHtml(noteText)}</td>
                   <td class="text-center">
                     <button class="btn-icon" data-edit-tx="${escapeHtml(t.txId)}" title="Sửa">✏️</button>
                   </td>

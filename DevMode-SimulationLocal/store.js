@@ -232,7 +232,7 @@
 
   function addOrUpdateTransaction(payload) {
     const char = findOrCreateCharacter(payload.name, payload.relation, payload.alias);
-    const amount = Number(payload.amount) || 0;
+    const amount = Math.max(0, Number(payload.amount) || 0);
 
     if (payload.txId) {
       const idx = db.history.findIndex((h) => h.txId === payload.txId);
@@ -688,7 +688,7 @@
     let imported = 0;
 
     lines.forEach((line) => {
-      const cols = line.split('|').map((c) => c.trim()).filter(Boolean);
+      const cols = line.split(/\s*\|\s*|\s{2,}/).map((c) => c.trim()).filter(Boolean);
       if (cols.length < 2) return;
 
       // Parse col 0: "Tên (Quan hệ - Biệt danh)" or "Tên"

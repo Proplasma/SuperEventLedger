@@ -2,6 +2,14 @@
 
 Tất cả các thay đổi đáng chú ý của dự án **SuperEventLedger** được ghi nhận tại đây.
 
+## [0.7.3] - 2026-12-18
+### Fixed
+- **Code.gs (`recomputeAllCharacters`)**: Khắc phục lỗi lệch dòng khi ghi lại `txId`/`characterId` nếu trang `Lịch Sử` có dòng trống ở giữa.
+- **WebApp.html**: Bổ sung hàm `esc()` chống lỗi HTML/XSS khi hiển thị tên và ghi chú.
+- **store.js (`importReadableText`)**: Hỗ trợ phân cách bằng cả `2 Space` (`  `) lẫn `|` trong hộp thoại `Nhập Text` ở Sổ Chính, đồng thời chặn số tiền âm (`Math.max(0, ...)`).
+- **app.js (`renderQuickResultCard`)**: Hiển thị thêm nhãn `Gửi hộ / Đi chung nhóm` (`proxyOrGroup`) trong bảng lịch sử chi tiết tại tab `Tìm Kiếm Nhanh`.
+- **reception.html (`seekVideoAt`)**: Thu hồi `URL.revokeObjectURL` khi đóng hoặc đổi video đối soát để tránh rò rỉ bộ nhớ trình duyệt.
+
 ## [0.7.2] - 2026-12-18
 ### Fixed
 - Khắc phục lỗi nghiêm trọng khi phân tích số tiền thập phân `1.5tr` / `1,5tr` bị tính nhầm thành `15.000.000đ` trong `store.js` và hợp nhất `reception.html` dùng chung `LedgerStore.parseAmountToken`.

@@ -1103,6 +1103,7 @@
         const rec = await getVideoBlob(videoId);
         if (!rec || !rec.blob) return toast('Không tìm thấy file Video này trong IndexedDB.', true);
         const player = document.getElementById('videoReviewPlayer');
+        if (player.src && player.src.startsWith('blob:')) URL.revokeObjectURL(player.src);
         player.src = URL.createObjectURL(rec.blob);
         document.getElementById('videoReviewTitle').textContent = `Đối soát: ${personName} (Mốc ${label})`;
         document.getElementById('videoReviewModal').classList.remove('hidden');
@@ -1115,6 +1116,10 @@
       document.getElementById('btnCloseVideoModal').addEventListener('click', () => {
         const player = document.getElementById('videoReviewPlayer');
         player.pause();
+        if (player.src && player.src.startsWith('blob:')) {
+          URL.revokeObjectURL(player.src);
+          player.removeAttribute('src');
+        }
         document.getElementById('videoReviewModal').classList.add('hidden');
       });
 

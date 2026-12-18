@@ -356,8 +356,15 @@ function recomputeAllCharacters() {
     });
 
     if (histDirty && data.history.length > 0) {
-      const updatedIds = data.history.map((h) => [h.txId, h.date, h.characterId]);
-      histSheet.getRange(2, 1, updatedIds.length, 3).setValues(updatedIds);
+      // Write back row-by-row matching actual sheet row indices to avoid shifting if blank rows exist
+      const lastHistRow = histSheet.getLastRow();
+      const rawRows = histSheet.getRange(2, 1, lastHistRow - 1, 14).getValues();
+      let hIdx = 0;
+      for (let r = 0; r < rawRows.length && hIdx < data.history.length; r++) {
+        if (!rawRows[r][3] && !rawRows[r][10]) continue;
+        const h = data.history[hIdx++];
+        histSheet.getRange(r + 2, 1, 1, 3).setValues([[h.txId, h.date, h.characterId]]);
+      }
     }
 
     // Write Nhân Vật
