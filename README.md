@@ -11,7 +11,7 @@ SuperEventLedger giải quyết bài toán ghi chép truyền thống trong các
 ### 1. Sổ cái 2 chiều & Định danh chính xác
 - **Định danh chống trùng lặp**: Kết hợp cặp khóa `[Tên + Quan hệ xã hội]` cùng trường `Ghi chú / Biệt danh` để tách biệt hoàn toàn các trường hợp trùng cả tên lẫn nhóm quan hệ.
 - **Đa dạng sự kiện & hình thức**: Hỗ trợ đầy đủ các dịp (`Đám cưới`, `Tân gia`, `Đầy tháng`, `Hiếu / Giỗ`, `Sinh nhật`, `Khác`), phân biệt `Tiền mặt` và `Hiện vật` (kèm mô tả và giá trị quy đổi), cùng trường `Gửi hộ / Đi chung nhóm`.
-- **Tra cứu tức thì (Tìm Kiếm Nhanh)**: Tìm kiếm không dấu tiếng Việt theo tên, quan hệ hoặc biệt danh; hiển thị tổng kết 2 chiều, lịch sử chi tiết và **mức gợi ý tối thiểu** dựa trên lần gần nhất họ đi mình nhân với hệ số `% trượt giá` (làm tròn đến bội số `50.000đ`).
+- **Tra cứu tức thì & Tìm kiếm đa tác nhân**: Tìm kiếm không dấu tiếng Việt theo tên, quan hệ hoặc biệt danh; hỗ trợ chế độ **Tìm kiếm đa tác nhân** lọc đồng thời theo `Tên + Quan hệ + Số tiền` (`300k`, `>=500k`, `200k-500k`); hiển thị tổng kết 2 chiều, lịch sử chi tiết và **mức gợi ý tối thiểu** dựa trên lần gần nhất họ đi mình nhân với hệ số `% trượt giá` (làm tròn đến bội số `50.000đ`).
 
 ### 2. Phân tích tài chính & Dự toán sự kiện
 - **Phân tích chi tiêu**: Thống kê tổng chi, tỷ lệ thu hồi, trung bình mỗi lượt, mệnh giá phổ biến nhất, biểu đồ tỷ trọng theo **Nhóm quan hệ**, **Dịp sự kiện**, **Tháng cao điểm**, và lọc theo **Năm**.
@@ -26,7 +26,8 @@ Thiết kế vừa khít **1 màn hình (`100vh`)** không cần cuộn trang, t
   - **Cột đối soát 2 chiều**: Hiển thị rõ `Tiếp nhận (Đã ghi / Chưa ghi)` và `Kiểm tiền (Đã kiểm / Chờ kiểm)`, tự động ghép cặp nếu trùng tên với người đã tiếp nhận ở sảnh.
   - **Phản hồi âm thanh & Đóng gói bằng chứng**: Phát tiếng "Bíp" xác nhận khi lưu thành công và cho phép xuất 1 file **`.zip`** duy nhất chứa `danh-sach.txt`, `danh-sach.json`, toàn bộ ảnh (`anh-phong-bi/*.jpg`) và `video-giam-sat.webm`.
 
-### 4. Kiến trúc song song: Web Local & Google Sheets
+### 4. Trang chọn chế độ & Kiến trúc song song: Web Local & Google Sheets
+- **Trang trung gian chọn chế độ (`index.html`)**: Khi mở ứng dụng, người dùng chọn ngay 1 trong 3 chế độ làm việc (`Sổ Chính`, `Bàn Tiếp Nhận (Chưa bóc)`, `Kiểm Tiền & Video Giám Sát`) kèm số liệu tóm tắt trực tiếp.
 - **Web Local (`DevMode-SimulationLocal`)**: Chạy trực tiếp trên trình duyệt không cần cài đặt công cụ build, hỗ trợ 2 giao diện song song (`UI: GitHub` và `UI: Sổ Tay`), chế độ Tối mặc định, `Copy Text` nhanh dạng chữ đọc hiểu được (`Tên | Số tiền | Sự kiện`), Xuất/Nhập JSON chuẩn chung và hệ thống `Debug Report` 1 chạm.
 - **Google Sheets + Apps Script (`RunOnGoogleSheet-GoogleAppScript`)**: Tự động khởi tạo 3 trang (`Nhân Vật`, `Lịch Sử`, `Tìm Kiếm Nhanh`) + `_DebugLog`; hỗ trợ Sidebar nhập liệu, giao diện `WebApp.html` mở trực tiếp trên điện thoại, và API đồng bộ 2 chiều (`doGet` / `doPost`) bảo vệ bằng `SYNC_TOKEN` để Web Local đọc/ghi thẳng vào Google Sheet.
 
@@ -37,7 +38,8 @@ Thiết kế vừa khít **1 màn hình (`100vh`)** không cần cuộn trang, t
 ```text
 SuperEventLedger/
 ├── DevMode-SimulationLocal/          # Ứng dụng Web chạy local (HTML/CSS/JS thuần)
-│   ├── index.html                    # Giao diện Sổ Chính (4 tab + Sync + Planner + Text/JSON)
+│   ├── index.html                    # Trang trung gian chọn 3 chế độ làm việc (Launcher)
+│   ├── ledger.html                   # Giao diện Sổ Chính (4 tab + Đa tác nhân + Sync + Planner + Text/JSON)
 │   ├── reception.html                # Giao diện Bàn Tiếp Nhận & Kiểm Tiền 300+ phong bì
 │   ├── store.js                      # Lưu trữ LocalStorage, tính toán 2 chiều & parser Text
 │   ├── sync.js                       # Client đồng bộ 2 chiều với Google Apps Script API
