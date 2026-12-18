@@ -2,6 +2,9 @@
 
 **Hệ thống quản lý, đối soát và lưu trữ bằng chứng phong bì, quà cáp sự kiện theo mô hình 2 chiều.**
 
+- **Live Demo (Trình duyệt)**: `https://proplasma.github.io/SuperEventLedger/`
+- **Đóng góp mã nguồn**: Xem [CONTRIBUTING.md](CONTRIBUTING.md)
+
 SuperEventLedger giải quyết bài toán ghi chép truyền thống trong các dịp cưới hỏi, tân gia, đầy tháng, hiếu hỉ: biết chính xác tổng chi (`Tôi đi họ`), tổng thu (`Họ đi tôi`), chênh lệch nghĩa tình của từng người, gợi ý mức đi lại hợp lý theo thời giá, và hỗ trợ quy trình tiếp nhận – kiểm tiền số lượng lớn (300+ phong bì) có ảnh chụp, dấu thời gian và video giám sát đối soát.
 
 ---
