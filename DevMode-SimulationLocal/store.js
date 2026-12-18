@@ -625,6 +625,138 @@
     };
   }
 
+  function exportReadableText(rows) {
+    const list = Array.isArray(rows) ? rows : getHistory();
+    return list
+      .map((h) => {
+        const who = h.alias
+          ? `${h.name} (${h.relation} - ${h.alias})`
+          : `${h.name} (${h.relation})`;
+        const dir = h.direction === 'THEY_TO_ME' ? 'Họ đi' : 'Tôi đi';
+        const amt =
+          h.amount >= 1000000 && h.amount % 100000 === 0
+            ? (h.amount / 1000000).toString().replace(/\.0$/, '') + 'tr'
+            : h.amount >= 1000 && h.amount % 1000 === 0
+            ? h.amount / 1000 + 'k'
+            : String(h.amount);
+        const parts = [who, `${dir}: ${amt}`, h.eventType];
+        if (h.note) parts.push(h.note);
+        if (h.proxyOrGroup) parts.push(h.proxyOrGroup);
+        if (h.date) parts.push(h.date);
+        return parts.join(' | ');
+      })
+      .join('\n');
+  }
+
+  function parseAmountToken(raw) {
+    const s = removeVietnameseTones(raw).replace(/[,\s._]/g, '');
+    const trMatch = /^(\d+(?:\.\d+)?)tr/.exec(s);
+    if (trMatch) return Math.round(parseFloat(trMatch[1]) * 1000000);
+    const kMatch = /^(\d+(?:\.\d+)?)k/.exec(s);
+    if (kMatch) return Math.round(parseFloat(kMatch[1]) * 1000);
+    const numMatch = /(\d+)/.exec(s);
+    if (!numMatch) return 0;
+    const n = parseInt(numMatch[1], 10);
+    return n > 0 && n < 1000 ? n * 1000 : n;
+  }
+
+  function detectEventType(text) {
+    const t = removeVietnameseTones(text);
+    if (t.includes('cuoi')) return 'Đám cưới';
+    if (t.includes('tan gia') || t.includes('nha moi')) return 'Tân gia';
+    if (t.includes('day thang') || t.includes('thoi noi')) return 'Đầy tháng';
+    if (t.includes('ma') || t.includes('hieu') || t.includes('gio') || t.includes('50 ngay') || t.includes('49 ngay') || t.includes('100 ngay')) return 'Hiếu / Giỗ';
+    if (t.includes('sinh nhat')) return 'Sinh nhật';
+    return 'Khác';
+  }
+
+  function importReadableText(rawText) {
+    const lines = String(rawText || '')
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter(Boolean);
+    if (lines.length === 0) throw new Error('Không có dòng dữ liệu nào để nhập.');
+
+    const today = new Date().toISOString().slice(0, 10);
+    let imported = 0;
+
+    lines.forEach((line) => {
+      const cols = line.split('|').map((c) => c.trim()).filter(Boolean);
+      if (cols.length < 2) return;
+
+      // Parse col 0: "Tên (Quan hệ - Biệt danh)" or "Tên"
+      let rawWho = cols[0];
+      let name = rawWho;
+      let relation = '';
+      let alias = '';
+      const parenMatch = /^(.+?)\(([^)]+)\)$/.exec(rawWho);
+      if (parenMatch) {
+        name = normalizeText(parenMatch[1]);
+        const inside = parenMatch[2].split(/\s+-\s+/);
+        relation = normalizeText(inside[0] || 'Khác');
+        alias = normalizeText(inside.slice(1).join(' - '));
+      } else {
+        // Try matching existing unique character by name
+        const qName = removeVietnameseTones(name);
+        const hits = db.characters.filter((c) => removeVietnameseTones(c.name) === qName);
+        if (hits.length === 1) {
+          relation = hits[0].relation;
+          alias = hits[0].alias || '';
+        } else {
+          relation = 'Khác';
+        }
+      }
+
+      // Parse col 1: "[Tôi đi / Họ đi:] 100k"
+      const col1 = cols[1];
+      const col1NoTone = removeVietnameseTones(col1);
+      const direction =
+        col1NoTone.includes('ho di') || col1NoTone.includes('nhan') || col1NoTone.includes('mung lai')
+          ? 'THEY_TO_ME'
+          : 'ME_TO_THEY';
+      const amount = parseAmountToken(col1);
+
+      // Parse remaining cols: event / note / date
+      const rest = cols.slice(2);
+      let date = today;
+      const noteParts = [];
+      let eventType = '';
+
+      rest.forEach((part) => {
+        if (/^\d{4}-\d{2}-\d{2}$/.test(part)) {
+          date = part;
+          return;
+        }
+        const detected = detectEventType(part);
+        if (!eventType && detected !== 'Khác') {
+          eventType = detected;
+        }
+        if (!['Đám cưới', 'Tân gia', 'Đầy tháng', 'Hiếu / Giỗ', 'Sinh nhật', 'Khác'].includes(part)) {
+          noteParts.push(part);
+        }
+      });
+
+      addOrUpdateTransaction({
+        name,
+        relation,
+        alias,
+        direction,
+        date,
+        eventType: eventType || 'Khác',
+        giftType: 'Tiền mặt',
+        giftDesc: '',
+        amount,
+        note: noteParts.join(' · ')
+      });
+      imported += 1;
+    });
+
+    if (imported === 0) {
+      throw new Error('Không đọc được dòng nào hợp lệ. Ví dụ chuẩn: Đô | 100k | đi cỗ cưới');
+    }
+    return imported;
+  }
+
   global.LedgerStore = {
     removeVietnameseTones,
     addOrUpdateTransaction,
@@ -640,6 +772,8 @@
     getAvailableYears,
     exportJson,
     importJson,
+    exportReadableText,
+    importReadableText,
     resetSeed,
     clearAllData,
     getAnalyticsSummary

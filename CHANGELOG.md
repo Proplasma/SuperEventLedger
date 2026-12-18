@@ -2,6 +2,10 @@
 
 Tất cả các thay đổi đáng chú ý của dự án **SuperEventLedger** được ghi nhận tại đây.
 
+## [0.5.2] - 2026-12-18
+### Added
+- Tính năng **Xuất / Nhập Text Nhanh** (`Tên | Số tiền | Sự kiện`, hỗ trợ `100k`, `1tr`, tự nhận diện dịp & chiều đi/nhận) với 1 chạm tự copy vào Clipboard điện thoại/máy tính (`Copy Text` & `Nhập Text` ở tab `Lịch Sử` và menu `Dữ liệu`).
+
 ## [0.5.1] - 2026-12-18
 ### Fixed
 - Khắc phục lỗi `ReferenceError: openPlannerModal is not defined` trong `DevMode-SimulationLocal/app.js` làm treo quá trình khởi tạo `init()` và khóa toàn bộ nút bấm giao diện.

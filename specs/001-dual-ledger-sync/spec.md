@@ -111,6 +111,7 @@ Khi phát sinh bất kỳ lỗi nào ở bản Web hoặc bản Google Sheet, ng
 - **FR-012**: Hệ thống Web MUST cung cấp công cụ **Dự toán cuối tuần** cho phép chọn nhiều nhân vật sắp đi đám để tự động tra mức gợi ý và cộng tổng số tiền mặt cần chuẩn bị.
 - **FR-013**: Module **Sổ Tiếp Khách Bàn Tiệc** (`reception.html`) MUST chạy độc lập trên trình duyệt, cho phép nhập nhanh phong bì, chụp ảnh/tải ảnh bằng chứng có đóng dấu thời gian (Time-mark), và xuất/đổ hàng loạt vào `Lịch Sử`.
 - **FR-014**: Google Apps Script `doGet()` MUST trả về giao diện Web App HTML hoàn chỉnh khi truy cập trực tiếp không kèm tham số API `?action=pull`, giúp người dùng mở và thao tác trên điện thoại mọi lúc.
+- **FR-015**: Hệ thống Web MUST hỗ trợ Xuất & Nhập nhanh dạng văn bản dễ đọc (`Tên | Số tiền | Sự kiện`, hỗ trợ `100k`/`1tr`) kèm thao tác sao chép 1 chạm vào Clipboard.
 
 ### Key Entities
 

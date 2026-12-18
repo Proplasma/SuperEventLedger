@@ -48,6 +48,7 @@
             <hr />
             <button id="btnOpenSyncModal" type="button">Kết nối Google Sheet</button>
             <hr />
+            <button id="btnOpenTextModal" type="button">Xuất / Nhập Text (Zalo / Ghi chú)</button>
             <button id="btnExportJson" type="button">Xuất file JSON (Backup)</button>
             <button id="btnImportJson" type="button">Nhập file JSON</button>
             <input id="fileImportInput" type="file" accept=".json" class="hidden" />
@@ -173,7 +174,11 @@
               <option value="Hiện vật">Hiện vật</option>
             </select>
           </div>
-          <button id="btnAddTxFromHistory" class="btn btn-primary btn-sm">+ Thêm giao dịch</button>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button id="btnCopyHistoryText" type="button" class="btn btn-secondary btn-sm" title="Sao chép nhanh dạng chữ (Tên | Số tiền | Sự kiện)">Copy Text</button>
+            <button id="btnImportHistoryText" type="button" class="btn btn-secondary btn-sm">Nhập Text</button>
+            <button id="btnAddTxFromHistory" class="btn btn-primary btn-sm">+ Thêm giao dịch</button>
+          </div>
         </div>
 
         <div class="table-wrap">
@@ -488,6 +493,32 @@
         <div class="modal-footer">
           <button id="btnResetPlanner" type="button" class="btn btn-secondary">Bỏ chọn hết</button>
           <button id="btnCancelPlannerModal" type="button" class="btn btn-primary">Đóng</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: XUẤT / NHẬP TEXT NHANH -->
+  <div id="textSyncModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <h2>Xuất / Nhập Text Nhanh (Đọc trực tiếp)</h2>
+        <button id="btnCloseTextModal" class="btn-icon" type="button">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="hint-text" style="margin-bottom:8px;">
+          Mỗi dòng là 1 giao dịch theo dạng: <code>Đô | 100k | đi cỗ cưới</code> hoặc <code>Nguyễn Xuân Giang (Đồng Niên) | Tôi đi: 300k | Đám cưới | 2026-12-18</code>
+        </p>
+        <textarea id="textSyncBox" rows="10" style="width:100%;padding:10px;border:1px solid var(--border);border-radius:6px;background:var(--surface-alt);color:var(--text);font-family:JetBrains Mono,monospace;font-size:12.5px;" placeholder="Dán hoặc chỉnh sửa các dòng tại đây..."></textarea>
+        <div class="modal-footer" style="justify-content:space-between;flex-wrap:wrap;">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button id="btnLoadTextExport" type="button" class="btn btn-secondary btn-sm">Tải từ sổ hiện tại</button>
+            <button id="btnCopyTextModal" type="button" class="btn btn-secondary btn-sm">Copy vào Clipboard</button>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button id="btnCancelTextModal" type="button" class="btn btn-secondary">Đóng</button>
+            <button id="btnImportTextSubmit" type="button" class="btn btn-primary">Nhập các dòng này vào sổ</button>
+          </div>
         </div>
       </div>
     </div>

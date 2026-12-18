@@ -1041,6 +1041,62 @@
     });
 
     document.getElementById('btnOpenPlanner').addEventListener('click', openPlannerModal);
+
+    // Quick Readable Text Export / Import Modal
+    async function copyToClipboard(text) {
+      try {
+        await navigator.clipboard.writeText(text);
+        return true;
+      } catch (_) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        const ok = document.execCommand('copy');
+        ta.remove();
+        return ok;
+      }
+    }
+
+    function openTextModal(prefillExport) {
+      const box = document.getElementById('textSyncBox');
+      box.value = prefillExport ? Store.exportReadableText() : '';
+      document.getElementById('textSyncModal').classList.remove('hidden');
+    }
+
+    document.getElementById('btnOpenTextModal').addEventListener('click', () => openTextModal(true));
+    document.getElementById('btnImportHistoryText').addEventListener('click', () => openTextModal(false));
+    document.getElementById('btnCloseTextModal').addEventListener('click', () => {
+      document.getElementById('textSyncModal').classList.add('hidden');
+    });
+    document.getElementById('btnCancelTextModal').addEventListener('click', () => {
+      document.getElementById('textSyncModal').classList.add('hidden');
+    });
+    document.getElementById('btnLoadTextExport').addEventListener('click', () => {
+      document.getElementById('textSyncBox').value = Store.exportReadableText();
+    });
+    document.getElementById('btnCopyTextModal').addEventListener('click', async () => {
+      const txt = document.getElementById('textSyncBox').value;
+      if (!txt.trim()) return showToast('Chưa có nội dung để copy.', true);
+      const ok = await copyToClipboard(txt);
+      showToast(ok ? 'Đã copy toàn bộ vào clipboard!' : 'Không thể tự copy, hãy chọn và copy thủ công.', !ok);
+    });
+    document.getElementById('btnCopyHistoryText').addEventListener('click', async () => {
+      const txt = Store.exportReadableText();
+      if (!txt.trim()) return showToast('Sổ đang trống.', true);
+      const ok = await copyToClipboard(txt);
+      showToast(ok ? 'Đã copy toàn bộ sổ dạng Text vào clipboard!' : 'Không thể tự copy.', !ok);
+    });
+    document.getElementById('btnImportTextSubmit').addEventListener('click', () => {
+      runAction('importReadableText', () => {
+        const count = Store.importReadableText(document.getElementById('textSyncBox').value);
+        document.getElementById('textSyncModal').classList.add('hidden');
+        renderAll();
+        showToast(`Đã nhập ${count} dòng giao dịch vào sổ!`);
+      });
+    });
     document.getElementById('btnClosePlannerModal').addEventListener('click', () => {
       document.getElementById('plannerModal').classList.add('hidden');
     });
