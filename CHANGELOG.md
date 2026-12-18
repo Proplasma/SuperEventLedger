@@ -2,6 +2,11 @@
 
 Tất cả các thay đổi đáng chú ý của dự án **SuperEventLedger** được ghi nhận tại đây.
 
+## [0.5.9] - 2026-12-18
+### Added
+- **Tự động quay Video giám sát song song khi bật Camera** (`chkAutoRecordVideo` mặc định Bật) trong `reception.html`.
+- Hiển thị cột **Mốc Video / Giờ** thành **2 dòng rõ ràng**: dòng 1 ghi giờ đồng hồ thực tế (`08:06:15`), dòng 2 nhỏ hơn ghi nút mốc cắt từ video (`▶ Video 01:24`) để bấm vào là tua video kiểm tra ngay.
+
 ## [0.5.8] - 2026-12-18
 ### Added
 - Bổ sung 2 cột đối soát **Tiếp nhận** (`☑ Đã ghi` / `☐ Chưa ghi`, tick tay được) và **Kiểm tiền** (`Đã kiểm` / `Chờ kiểm`) trong bảng `reception.html`.
