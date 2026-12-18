@@ -1,0 +1,36 @@
+# Changelog
+
+Tất cả các thay đổi đáng chú ý của dự án **SuperEventLedger** được ghi nhận tại đây.
+
+## [0.5.1] - 2026-12-18
+### Fixed
+- Khắc phục lỗi `ReferenceError: openPlannerModal is not defined` trong `DevMode-SimulationLocal/app.js` làm treo quá trình khởi tạo `init()` và khóa toàn bộ nút bấm giao diện.
+- Gắn sự kiện nút `Log` (`btnOpenDebug`) ngay đầu `init()` và bọc `renderAll()` trong `try/catch` để nút báo lỗi luôn hoạt động.
+
+## [0.5.0] - 2026-12-18
+### Added
+- Bộ lọc theo **Năm** ở tab `Lịch Sử` và tab `Phân Tích`, kèm biểu đồ **Theo tháng (Mùa cao điểm)**.
+- Công cụ **Dự toán đi đám cuối tuần** (`#plannerModal`): tick chọn nhiều nhân vật để tự động tính tổng tiền mặt cần chuẩn bị theo mức gợi ý.
+- Trường **Gửi hộ / Đi chung nhóm** (`proxyOrGroup`) ở Web Local và cột `O` trên Google Sheet.
+- Module **Sổ Tiếp Khách Bàn Tiệc** (`DevMode-SimulationLocal/reception.html`): nhập siêu tốc tại bàn, chụp ảnh phong bì đóng dấu **Time-mark**, và đổ hàng loạt vào `Lịch Sử` chính.
+- Giao diện **Web App trực tiếp** trên Google Apps Script (`RunOnGoogleSheet-GoogleAppScript/WebApp.html` + `doGet()`).
+
+## [0.4.0] - 2026-12-18
+### Added
+- Giao diện song song lấy cảm hứng từ **GitHub Repository** (`UI: GitHub` ↔ `UI: Sổ Tay`) trong `DevMode-SimulationLocal`.
+- Thiết kế lại typography (`Be Vietnam Pro` + `JetBrains Mono` `tabular-nums`), bảng màu Obsidian, thay emoji bằng SVG nét mảnh.
+
+## [0.3.0] - 2026-12-18
+### Added
+- Tab **Phân Tích Cháy Ví**: tổng chi (`Tôi đi họ`), tỷ lệ thu hồi, nhận xét tự động, biểu đồ theo Nhóm quan hệ & Dịp, Top nhân vật chi nhiều nhất.
+
+## [0.2.0] - 2026-12-18
+### Added
+- Bộ đặc tả **Spec Kit** (`.specify/memory/constitution.md`, `specs/001-dual-ledger-sync/`).
+- Mã nguồn **Google Sheets + Apps Script** (`RunOnGoogleSheet-GoogleAppScript/Code.gs`, `Sidebar.html`, `JsonModal.html`, `README.md`).
+- Hệ thống **Đồng bộ 2 chiều Web Local ↔ Google Sheet** (`DevMode-SimulationLocal/sync.js`) qua API bảo vệ bằng `SYNC_TOKEN`.
+- Cơ chế nạp dữ liệu cá nhân cục bộ an toàn (`personal-seed.local.js`, bị `.gitignore` chặn).
+
+## [0.1.0] - 2026-12-18
+### Added
+- Khởi tạo bản Web Local `DevMode-SimulationLocal` với 3 tab (`Tìm Kiếm Nhanh`, `Lịch Sử`, `Nhân Vật`), Dark Mode mặc định, `AppLogger` 1-chạm và `start-local.bat`.
