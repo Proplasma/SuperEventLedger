@@ -487,6 +487,7 @@
           ? 'video/webm;codecs=vp8'
           : 'video/webm';
         mediaRecorder = new MediaRecorder(camStream, { mimeType });
+        hasUndownloadedVideo = true;
         mediaRecorder.ondataavailable = (e) => {
           if (e.data && e.data.size > 0) {
             recordedChunks.push(e.data);
@@ -529,6 +530,7 @@
       }
 
       let pendingAutoDownloadOnStop = false;
+      let hasUndownloadedVideo = false;
 
       function triggerDownloadLastVideo() {
         if (!lastVideoUrl) return toast('Chưa có Video nào được quay.', true);
@@ -536,13 +538,23 @@
         a.href = lastVideoUrl;
         a.download = `SuperEventLedger-Video-${new Date().toISOString().slice(0, 10)}.webm`;
         a.click();
+        hasUndownloadedVideo = false;
         toast('Đang tải file Video (.webm) về máy!');
       }
 
       window.addEventListener('beforeunload', (e) => {
-        if (mediaRecorder && mediaRecorder.state === 'recording') {
+        const isRec = mediaRecorder && mediaRecorder.state === 'recording';
+        if (isRec || hasUndownloadedVideo) {
+          const msg = 'Video giám sát chưa được tải về máy! Bạn có chắc muốn thoát?';
           e.preventDefault();
-          e.returnValue = '';
+          e.returnValue = msg;
+          return msg;
+        }
+      });
+
+      window.addEventListener('pagehide', () => {
+        if (mediaRecorder && mediaRecorder.state === 'recording') {
+          try { mediaRecorder.requestData(); } catch (_) {}
         }
       });
 
@@ -1157,7 +1169,9 @@
         if (latest && latest.blob) {
           lastVideoUrl = URL.createObjectURL(latest.blob);
           document.getElementById('btnDownloadLastVideo').classList.remove('hidden');
-          document.getElementById('videoWarnText').innerHTML = '✅ <strong>Đã tìm thấy Video lưu trong bộ nhớ!</strong> Nhớ tải về máy để lưu trữ lâu dài.';
+          const t = latest.createdAt ? new Date(latest.createdAt).toLocaleTimeString('vi-VN') : '';
+          document.getElementById('videoWarnText').innerHTML = `✅ <strong>Đã khôi phục Video từ bộ nhớ (${t})!</strong> Bấm nút xanh để tải về máy.`;
+          toast('Đã khôi phục Video giám sát từ bộ nhớ!');
         }
       }).catch(() => {});
 
