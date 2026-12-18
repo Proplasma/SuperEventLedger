@@ -30,7 +30,11 @@
     .cam-controls { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; flex-shrink: 0; }
     .cam-controls .btn-sm { padding: 4px 8px; font-size: 11.5px; }
 
-    .pin-bar { background: var(--surface-alt); border: 1px solid var(--border); border-radius: 6px; padding: 7px 9px; flex-shrink: 0; }
+    .pin-bar { background: var(--surface-alt); border: 1.5px solid #22c55e; border-radius: 6px; padding: 7px 9px; flex-shrink: 0; transition: border-color 0.15s, opacity 0.15s; }
+    .pin-bar.pin-off { border-color: var(--border); }
+    .pin-bar.pin-off .pin-row input { opacity: 0.55; }
+    .btn-pin-on { background: #16a34a !important; color: #fff !important; border-color: #22c55e !important; font-weight: 700; }
+    .btn-pin-off { background: var(--surface) !important; color: var(--text-muted) !important; border-color: var(--border) !important; }
     .pin-row { display: flex; gap: 6px; align-items: center; }
     .pin-row input { flex: 1; min-width: 0; padding: 5px 8px; border: 1px solid var(--border); border-radius: 5px; background: var(--surface); color: var(--text); font-size: 12.5px; }
     .pin-chips { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 5px; }
@@ -121,10 +125,10 @@
         </div>
 
         <!-- Ghim Mối Quan Hệ (luôn nằm ngay trên ô nhập tên) -->
-        <div class="pin-bar">
+        <div id="pinBar" class="pin-bar">
           <div class="pin-row">
             <input id="pinnedRelationInput" type="text" value="Đồng nghiệp" placeholder="Nhóm quan hệ..." />
-            <button id="btnPinToggle" type="button" class="btn btn-secondary btn-sm" style="padding:4px 8px;font-size:11px;">Ghim: Bật</button>
+            <button id="btnPinToggle" type="button" class="btn btn-secondary btn-sm btn-pin-on" style="padding:4px 8px;font-size:11px;">Ghim: Bật</button>
           </div>
           <div class="pin-chips">
             <button type="button" class="chip-amount" onclick="setPinnedRel('Đồng nghiệp')">Đồng nghiệp</button>
@@ -457,6 +461,9 @@
       document.getElementById('btnPinToggle').addEventListener('click', function () {
         isPinEnabled = !isPinEnabled;
         this.textContent = 'Ghim: ' + (isPinEnabled ? 'Bật' : 'Tắt');
+        this.classList.toggle('btn-pin-on', isPinEnabled);
+        this.classList.toggle('btn-pin-off', !isPinEnabled);
+        document.getElementById('pinBar').classList.toggle('pin-off', !isPinEnabled);
       });
 
       document.getElementById('btnToggleGuide').addEventListener('click', function () {
