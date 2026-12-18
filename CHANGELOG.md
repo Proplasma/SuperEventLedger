@@ -2,6 +2,12 @@
 
 Tất cả các thay đổi đáng chú ý của dự án **SuperEventLedger** được ghi nhận tại đây.
 
+## [0.6.3] - 2026-12-18
+### Added
+- **Âm thanh "Bíp" xác nhận** (`Web Audio API`) mỗi khi chụp & lưu thành công (hoặc tiếng trầm khi báo lỗi) trong `reception.html`, kèm nút `Bíp: Bật/Tắt`.
+- **Xuất trọn bộ gói Bằng chứng (`.zip`)** không phụ thuộc thư viện ngoài: đóng gói `danh-sach.txt`, `danh-sach.json`, toàn bộ ảnh phong bì (`anh-phong-bi/001_TenKhach_300k.jpg`) và `video-giam-sat.webm` thành 1 file `.zip` duy nhất để cất Google Drive / ổ cứng.
+- Cập nhật `FR-016` và `FR-017` trong `specs/001-dual-ledger-sync/spec.md`.
+
 ## [0.6.2] - 2026-12-18
 ### Added
 - Hiển thị bộ đếm trực tiếp ngay tại thanh Ghim mối quan hệ (ngay tầm mắt người nhập ở cả chế độ Tiếp nhận & Kiểm tiền) trong `reception.html`: số phong bì thuộc **Nhóm đang ghim**, số **Tiếp nhận**, **Đã kiểm** và **Chờ kiểm**.

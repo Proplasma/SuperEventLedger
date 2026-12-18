@@ -107,6 +107,7 @@
       <div class="topbar-actions">
         <a href="index.html" class="btn btn-secondary btn-sm" style="text-decoration:none;">← Sổ Chính</a>
         <button id="btnDownloadLastVideo" type="button" class="btn btn-secondary btn-sm hidden">Tải Video (.webm)</button>
+        <button id="btnExportZip" type="button" class="btn btn-secondary btn-sm">Tải gói Bằng chứng (.zip)</button>
         <button id="btnCopyRecText" type="button" class="btn btn-secondary btn-sm">Copy Text</button>
         <button id="btnExportReception" type="button" class="btn btn-secondary btn-sm">Xuất JSON</button>
         <button id="btnMergeToMain" type="button" class="btn btn-primary btn-sm">Đổ vào Lịch Sử chính</button>
@@ -177,8 +178,9 @@
           <button id="btnStopCam" type="button" class="btn btn-secondary btn-sm hidden">Tắt Cam</button>
           <label style="display:inline-flex;align-items:center;gap:4px;font-size:11.5px;color:var(--text-muted);cursor:pointer;margin-left:2px;">
             <input id="chkAutoRecordVideo" type="checkbox" checked style="width:auto;" />
-            Tự quay Video giám sát
+            Tự quay Video
           </label>
+          <button id="btnToggleBeep" type="button" class="btn btn-secondary btn-sm" title="Bật/Tắt tiếng Bíp xác nhận khi lưu">Bíp: Bật</button>
           <label class="btn btn-secondary btn-sm" style="margin:0;cursor:pointer;">
             Chọn ảnh
             <input id="recPhotoFallback" type="file" accept="image/*" capture="environment" class="hidden" />
@@ -432,11 +434,128 @@
       let editingPendingId = null;
 
       function toast(msg, isErr) {
+        if (isErr) playBeep(false);
         const el = document.createElement('div');
         el.className = 'toast' + (isErr ? ' toast-error' : '');
         el.textContent = msg;
         document.getElementById('toastContainer').appendChild(el);
         setTimeout(() => el.remove(), 2600);
+      }
+
+      // Audio Beep feedback (Web Audio API, zero dependencies)
+      let beepEnabled = localStorage.getItem('superEventLedger_beep_v1') !== '0';
+      let audioCtx = null;
+
+      function updateBeepBtn() {
+        const btn = document.getElementById('btnToggleBeep');
+        if (btn) btn.textContent = 'Bíp: ' + (beepEnabled ? 'Bật' : 'Tắt');
+      }
+      updateBeepBtn();
+
+      document.getElementById('btnToggleBeep').addEventListener('click', () => {
+        beepEnabled = !beepEnabled;
+        localStorage.setItem('superEventLedger_beep_v1', beepEnabled ? '1' : '0');
+        updateBeepBtn();
+        if (beepEnabled) playBeep(true);
+      });
+
+      function playBeep(isOk) {
+        if (!beepEnabled) return;
+        try {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return;
+          if (!audioCtx) audioCtx = new Ctx();
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = isOk ? 'sine' : 'sawtooth';
+          osc.frequency.value = isOk ? 920 : 240;
+          gain.gain.setValueAtTime(0.14, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + (isOk ? 0.09 : 0.16));
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + (isOk ? 0.09 : 0.16));
+        } catch (_) {}
+      }
+
+      // Zero-dependency ZIP builder (STORE method + CRC32) for Evidence Bundle Export
+      const CRC_TABLE = (() => {
+        const t = new Uint32Array(256);
+        for (let i = 0; i < 256; i++) {
+          let c = i;
+          for (let k = 0; k < 8; k++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+          t[i] = c >>> 0;
+        }
+        return t;
+      })();
+
+      function crc32(bytes) {
+        let c = 0xffffffff;
+        for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xff] ^ (c >>> 8);
+        return (c ^ 0xffffffff) >>> 0;
+      }
+
+      function buildZipBlob(entries) {
+        const enc = new TextEncoder();
+        const localParts = [];
+        const centralParts = [];
+        let offset = 0;
+
+        entries.forEach((entry) => {
+          const nameBytes = enc.encode(entry.name);
+          const data = entry.data instanceof Uint8Array ? entry.data : enc.encode(String(entry.data));
+          const crc = crc32(data);
+
+          const lh = new Uint8Array(30 + nameBytes.length);
+          const lv = new DataView(lh.buffer);
+          lv.setUint32(0, 0x04034b50, true);
+          lv.setUint16(4, 20, true);
+          lv.setUint16(6, 0x0800, true); // UTF-8
+          lv.setUint16(8, 0, true);      // STORE
+          lv.setUint32(14, crc, true);
+          lv.setUint32(18, data.length, true);
+          lv.setUint32(22, data.length, true);
+          lv.setUint16(26, nameBytes.length, true);
+          lh.set(nameBytes, 30);
+
+          const ch = new Uint8Array(46 + nameBytes.length);
+          const cv = new DataView(ch.buffer);
+          cv.setUint32(0, 0x02014b50, true);
+          cv.setUint16(4, 20, true);
+          cv.setUint16(6, 20, true);
+          cv.setUint16(8, 0x0800, true);
+          cv.setUint16(10, 0, true);
+          cv.setUint32(16, crc, true);
+          cv.setUint32(20, data.length, true);
+          cv.setUint32(24, data.length, true);
+          cv.setUint16(28, nameBytes.length, true);
+          cv.setUint32(42, offset, true);
+          ch.set(nameBytes, 46);
+
+          localParts.push(lh, data);
+          centralParts.push(ch);
+          offset += lh.length + data.length;
+        });
+
+        const centralSize = centralParts.reduce((s, p) => s + p.length, 0);
+        const eocd = new Uint8Array(22);
+        const ev = new DataView(eocd.buffer);
+        ev.setUint32(0, 0x06054b50, true);
+        ev.setUint16(8, entries.length, true);
+        ev.setUint16(10, entries.length, true);
+        ev.setUint32(12, centralSize, true);
+        ev.setUint32(16, offset, true);
+
+        return new Blob([...localParts, ...centralParts, eocd], { type: 'application/zip' });
+      }
+
+      function dataUrlToUint8(dataUrl) {
+        const base64 = dataUrl.split(',')[1] || '';
+        const bin = atob(base64);
+        const out = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+        return out;
       }
 
       function formatMmSs(totalSec) {
@@ -869,6 +988,7 @@
         updateStepPreview();
         document.getElementById('stepName').focus();
         await render();
+        playBeep(true);
         toast(`Đã lưu: ${name} (${amount.toLocaleString('vi-VN')}đ)${res.matchedCheckin ? ' · Khớp tiếp nhận' : ''}${cap.videoOffsetLabel ? ' · Video ' + cap.videoOffsetLabel : ''}`);
       }
 
@@ -1094,6 +1214,7 @@
           updateLineBackdropAndPreview();
           document.getElementById('speedLineInput').focus();
           await render();
+          playBeep(true);
           toast(`Đã lưu: ${parsed.name} (${parsed.amount.toLocaleString('vi-VN')}đ)${res.matchedCheckin ? ' · Khớp tiếp nhận' : ''}${cap.videoOffsetLabel ? ' · Video ' + cap.videoOffsetLabel : ''}`);
         } catch (err) {
           toast(err.message, true);
@@ -1123,6 +1244,7 @@
           : relation;
         document.getElementById('recName').focus();
         await render();
+        playBeep(true);
         toast(`Đã lưu: ${name}${res.matchedCheckin ? ' · Khớp tiếp nhận' : ''}`);
       });
 
@@ -1173,6 +1295,7 @@
         e.target.reset();
         document.getElementById('checkinName').focus();
         await render();
+        playBeep(true);
         toast(`Đã tiếp nhận: ${name} (Chờ kiểm tiền)`);
       });
 
@@ -1216,6 +1339,50 @@
         a.download = `SoTiepKhach-300-${new Date().toISOString().slice(0, 10)}.json`;
         a.click();
         URL.revokeObjectURL(url);
+      });
+
+      // Export full Evidence Bundle (.zip): danh-sach.txt + danh-sach.json + photos + video
+      document.getElementById('btnExportZip').addEventListener('click', async () => {
+        const list = (await getAllItems()).slice().reverse();
+        const latestVid = await getLatestVideoRecord();
+        if (list.length === 0 && !latestVid) {
+          return toast('Chưa có ảnh, danh sách hoặc video nào để đóng gói.', true);
+        }
+        toast('Đang đóng gói file Bằng chứng (.zip)...');
+        const entries = [];
+        const cleanJson = [];
+        const textLines = [];
+
+        list.forEach((item, idx) => {
+          const stt = String(idx + 1).padStart(3, '0');
+          const safeName = window.LedgerStore.removeVietnameseTones(item.name).replace(/[^a-z0-9]+/gi, '_') || 'Khach';
+          const amtK = item.pendingAmount ? 'ChoKiem' : (Math.round(item.amount / 1000) + 'k');
+          let photoFile = '';
+          if (item.photoDataUrl) {
+            photoFile = `anh-phong-bi/${stt}_${safeName}_${amtK}.jpg`;
+            entries.push({ name: photoFile, data: dataUrlToUint8(item.photoDataUrl) });
+          }
+          cleanJson.push({ ...item, photoDataUrl: photoFile || '' });
+          textLines.push(`${stt} | ${item.name} (${item.relation}) | ${amtK} | ${item.videoOffsetLabel ? 'Video ' + item.videoOffsetLabel : new Date(item.timestamp).toLocaleTimeString('vi-VN')} | ${photoFile || 'KhongAnh'}`);
+        });
+
+        entries.push({ name: 'danh-sach.txt', data: textLines.join('\n') });
+        entries.push({ name: 'danh-sach.json', data: JSON.stringify(cleanJson, null, 2) });
+
+        if (latestVid && latestVid.blob) {
+          const vidBuf = new Uint8Array(await latestVid.blob.arrayBuffer());
+          entries.push({ name: 'video-giam-sat.webm', data: vidBuf });
+        }
+
+        const zipBlob = buildZipBlob(entries);
+        const url = URL.createObjectURL(zipBlob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `SuperEventLedger-BangChung-${new Date().toISOString().slice(0, 10)}.zip`;
+        a.click();
+        URL.revokeObjectURL(url);
+        playBeep(true);
+        toast(`Đã tải gói Bằng chứng (${entries.length} tệp trong .zip)!`);
       });
 
       document.getElementById('btnMergeToMain').addEventListener('click', async () => {

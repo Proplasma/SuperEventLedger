@@ -112,6 +112,8 @@ Khi phát sinh bất kỳ lỗi nào ở bản Web hoặc bản Google Sheet, ng
 - **FR-013**: Module **Sổ Tiếp Khách Bàn Tiệc** (`reception.html`) MUST chạy độc lập trên trình duyệt, cho phép nhập nhanh phong bì, chụp ảnh/tải ảnh bằng chứng có đóng dấu thời gian (Time-mark), và xuất/đổ hàng loạt vào `Lịch Sử`.
 - **FR-014**: Google Apps Script `doGet()` MUST trả về giao diện Web App HTML hoàn chỉnh khi truy cập trực tiếp không kèm tham số API `?action=pull`, giúp người dùng mở và thao tác trên điện thoại mọi lúc.
 - **FR-015**: Hệ thống Web MUST hỗ trợ Xuất & Nhập nhanh dạng văn bản dễ đọc (`Tên | Số tiền | Sự kiện`, hỗ trợ `100k`/`1tr`) kèm thao tác sao chép 1 chạm vào Clipboard.
+- **FR-016**: Module Sổ Tiếp Khách & Kiểm Phong Bì (`reception.html`) MUST phát âm thanh xác nhận ngắn (Web Audio beep, có nút bật/tắt) mỗi khi chụp và lưu thành công một phong bì.
+- **FR-017**: Module Sổ Tiếp Khách (`reception.html`) MUST hỗ trợ xuất trọn bộ gói Bằng chứng dạng `.zip` (gồm danh sách `.txt`/`.json`, toàn bộ ảnh phong bì đặt tên theo `STT_TenKhach_SoTien.jpg`, và video giám sát `.webm` nếu có) để sao lưu lên Google Drive hoặc ổ cứng.
 
 ### Key Entities
 
