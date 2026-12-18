@@ -435,6 +435,15 @@
 
       let editingPendingId = null;
 
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
       function toast(msg, isErr) {
         if (isErr) playBeep(false);
         const el = document.createElement('div');
@@ -1070,7 +1079,10 @@
         }
         const inp = document.getElementById('speedLineInput');
         const cur = inp.value.trim();
-        if (!cur) { inp.focus(); return; }
+        if (!cur) {
+          inp.focus();
+          return toast('Hãy gõ Tên khách trước rồi bấm chọn số tiền.', true);
+        }
         const sep = cur.includes('|') ? ' | ' : '  ';
         const parts = cur.split(/\s*\|\s*|\s{2,}/).map((p) => p.trim()).filter(Boolean);
         if (parts.length >= 2) {
@@ -1177,33 +1189,34 @@
           return;
         }
         tbody.innerHTML = list
-          .map((item, idx) => {
-            const num = list.length - idx;
+          .map((item) => {
+            const num = item.id;
             const timeShort = new Date(item.timestamp).toLocaleTimeString('vi-VN');
+            const safeNameAttr = escapeHtml(item.name);
             const videoSubLine = item.videoId && item.videoOffsetLabel
-              ? `<button type="button" class="video-seek-btn" onclick="seekVideoAt('${item.videoId}', ${item.videoOffsetSec}, '${item.videoOffsetLabel}', '${item.name.replace(/'/g, '')}')">▶ Video ${item.videoOffsetLabel}</button>`
+              ? `<button type="button" class="video-seek-btn" data-seek-vid="${escapeHtml(item.videoId)}" data-seek-sec="${Number(item.videoOffsetSec) || 0}" data-seek-lbl="${escapeHtml(item.videoOffsetLabel)}" data-seek-name="${safeNameAttr}">▶ Video ${escapeHtml(item.videoOffsetLabel)}</button>`
               : `<span class="hint-text" style="font-size:11px;">Chụp tĩnh</span>`;
-            const timeCellHtml = `<div class="num" style="font-weight:600;line-height:1.25;">${timeShort}</div><div style="margin-top:3px;">${videoSubLine}</div>`;
+            const timeCellHtml = `<div class="num" style="font-weight:600;line-height:1.25;">${escapeHtml(timeShort)}</div><div style="margin-top:3px;">${videoSubLine}</div>`;
             const imgHtml = item.photoDataUrl
-              ? `<img src="${item.photoDataUrl}" class="thumb-img" onclick="viewPhoto('${item.photoDataUrl}')" title="Bấm xem ảnh to" />`
+              ? `<img src="${item.photoDataUrl}" class="thumb-img" data-view-photo-id="${item.id}" title="Bấm xem ảnh to" />`
               : '<span class="hint-text">—</span>';
             const isCheckedIn = item.checkedIn !== undefined ? Boolean(item.checkedIn) : Boolean(item.pendingAmount);
             const checkinCell = `<label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;font-size:11.5px;">
-              <input type="checkbox" ${isCheckedIn ? 'checked' : ''} onchange="toggleCheckedIn(${item.id})" />
+              <input type="checkbox" ${isCheckedIn ? 'checked' : ''} data-toggle-checkin="${item.id}" />
               <span class="${isCheckedIn ? 'text-in' : 'hint-text'}">${isCheckedIn ? 'Đã ghi' : 'Chưa ghi'}</span>
             </label>`;
             const moneyStatusCell = item.pendingAmount
               ? `<span class="pill pill-warn">Chờ kiểm</span>`
               : `<span class="pill pill-in">Đã kiểm</span>`;
             const amtCell = item.pendingAmount
-              ? `<button type="button" class="video-seek-btn" onclick="fillAmountForPending(${item.id})">+ Nhập tiền</button>`
+              ? `<button type="button" class="video-seek-btn" data-fill-pending="${item.id}">+ Nhập tiền</button>`
               : `<strong>${Number(item.amount).toLocaleString('vi-VN')} ₫</strong>`;
             return `
               <tr>
                 <td class="num">${num}</td>
                 <td>${timeCellHtml}</td>
-                <td class="wrap-cell"><strong>${item.name}</strong>${item.alias ? ` (${item.alias})` : ''}${item.note ? `<br><span class="hint-text">${item.note}</span>` : ''}</td>
-                <td>${item.relation}</td>
+                <td class="wrap-cell"><strong>${escapeHtml(item.name)}</strong>${item.alias ? ` (${escapeHtml(item.alias)})` : ''}${item.note ? `<br><span class="hint-text">${escapeHtml(item.note)}</span>` : ''}</td>
+                <td>${escapeHtml(item.relation)}</td>
                 <td class="text-center">${checkinCell}</td>
                 <td class="text-center">${moneyStatusCell}</td>
                 <td class="text-right num">${amtCell}</td>
@@ -1319,10 +1332,32 @@
       });
 
       document.getElementById('recTableBody').addEventListener('click', async (e) => {
+        const seekBtn = e.target.closest('[data-seek-vid]');
+        if (seekBtn) {
+          seekVideoAt(seekBtn.dataset.seekVid, Number(seekBtn.dataset.seekSec), seekBtn.dataset.seekLbl, seekBtn.dataset.seekName);
+          return;
+        }
+        const photoEl = e.target.closest('[data-view-photo-id]');
+        if (photoEl) {
+          const all = await getAllItems();
+          const found = all.find((x) => x.id === Number(photoEl.dataset.viewPhotoId));
+          if (found && found.photoDataUrl) viewPhoto(found.photoDataUrl);
+          return;
+        }
+        const fillBtn = e.target.closest('[data-fill-pending]');
+        if (fillBtn) {
+          fillAmountForPending(Number(fillBtn.dataset.fillPending));
+          return;
+        }
         const btn = e.target.closest('[data-del-id]');
         if (!btn) return;
         await deleteItem(Number(btn.dataset.delId));
         await render();
+      });
+
+      document.getElementById('recTableBody').addEventListener('change', async (e) => {
+        const chk = e.target.closest('[data-toggle-checkin]');
+        if (chk) await toggleCheckedIn(Number(chk.dataset.toggleCheckin));
       });
 
       document.getElementById('btnClearReception').addEventListener('click', async () => {
@@ -1378,19 +1413,19 @@
         });
 
         const relRows = Array.from(relMap.entries())
-          .map(([rel, d]) => `<tr><td>${rel}</td><td style="text-align:center;">${d.count}</td><td style="text-align:right;font-family:monospace;">${d.sum.toLocaleString('vi-VN')} ₫</td></tr>`)
+          .map(([rel, d]) => `<tr><td>${escapeHtml(rel)}</td><td style="text-align:center;">${d.count}</td><td style="text-align:right;font-family:monospace;">${d.sum.toLocaleString('vi-VN')} ₫</td></tr>`)
           .join('');
 
         const detailRows = list
           .map((x, idx) => `
             <tr>
               <td style="text-align:center;">${idx + 1}</td>
-              <td>${new Date(x.timestamp).toLocaleTimeString('vi-VN')}${x.videoOffsetLabel ? ' (Vid ' + x.videoOffsetLabel + ')' : ''}</td>
-              <td><strong>${x.name}</strong>${x.alias ? ' (' + x.alias + ')' : ''}</td>
-              <td>${x.relation}</td>
+              <td>${escapeHtml(new Date(x.timestamp).toLocaleTimeString('vi-VN'))}${x.videoOffsetLabel ? ' (Vid ' + escapeHtml(x.videoOffsetLabel) + ')' : ''}</td>
+              <td><strong>${escapeHtml(x.name)}</strong>${x.alias ? ' (' + escapeHtml(x.alias) + ')' : ''}</td>
+              <td>${escapeHtml(x.relation)}</td>
               <td style="text-align:center;">${x.checkedIn || x.pendingAmount ? 'Đã ghi' : 'Chưa ghi'}</td>
               <td style="text-align:right;font-family:monospace;">${x.pendingAmount ? 'Chờ kiểm' : Number(x.amount).toLocaleString('vi-VN') + ' ₫'}</td>
-              <td>${x.note || ''}</td>
+              <td>${escapeHtml(x.note || '')}</td>
             </tr>`)
           .join('');
 

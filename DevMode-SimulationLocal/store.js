@@ -163,6 +163,9 @@
       if (!raw) {
         const seeded = createSeedData();
         localStorage.setItem(STORAGE_KEY, JSON.stringify(seeded));
+        if (global.PERSONAL_SEED_DATA) {
+          localStorage.setItem('superEventLedger_personalApplied_v1', '1');
+        }
         return seeded;
       }
       const parsed = JSON.parse(raw);
@@ -475,6 +478,9 @@
       characters: [],
       history: []
     };
+    if (global.PERSONAL_SEED_DATA) {
+      localStorage.setItem('superEventLedger_personalApplied_v1', '1');
+    }
     saveDb();
   }
 

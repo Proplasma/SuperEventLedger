@@ -2,6 +2,14 @@
 
 Tất cả các thay đổi đáng chú ý của dự án **SuperEventLedger** được ghi nhận tại đây.
 
+## [0.7.1] - 2026-12-18
+### Fixed
+- Khắc phục lỗi `clearAllData()` bị ghi đè lại dữ liệu mẫu cá nhân ở lần tải trang tiếp theo (`store.js`).
+- Bổ sung `escapeHtml` và chuyển sang event delegation trong `reception.html` (tránh lỗi HTML/XSS khi tên hoặc ghi chú chứa ký tự đặc biệt `<`, `>`, `'`, `"`).
+- Dùng `item.id` ổn định cho cột `#` trong `reception.html` khi đang lọc trạng thái.
+- Tự động đồng bộ lên Google Sheet khi chỉnh sửa thông tin Nhân Vật (`app.js`).
+- Thông báo rõ khi bấm chip số tiền lúc ô gõ 1 dòng còn trống (`reception.html`).
+
 ## [0.7.0] - 2026-12-18
 ### Added
 - **Live Demo GitHub Pages & Open-Source Ready** (`FR-020`): Thêm `.github/workflows/pages.yml` tự động deploy `DevMode-SimulationLocal` lên GitHub Pages, `CONTRIBUTING.md`, và `.github/ISSUE_TEMPLATE/` (`bug_report.md`, `feature_request.md`).

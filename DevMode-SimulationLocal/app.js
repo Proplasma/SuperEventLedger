@@ -1061,6 +1061,14 @@
         document.getElementById('charModal').classList.add('hidden');
         renderAll();
         showToast('Đã cập nhật thông tin nhân vật.');
+        if (Sync && Sync.loadConfig().enabled) {
+          Sync.pushImportAll(JSON.parse(Store.exportJson()))
+            .then(() => showToast('Đã đồng bộ cập nhật nhân vật lên Google Sheet.'))
+            .catch((err) => {
+              Logger.captureError('sync.updateCharacter', err);
+              showToast('Lỗi đồng bộ nhân vật lên Sheet: ' + err.message, true);
+            });
+        }
       });
     });
 
