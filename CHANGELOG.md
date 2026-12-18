@@ -2,6 +2,14 @@
 
 Tất cả các thay đổi đáng chú ý của dự án **SuperEventLedger** được ghi nhận tại đây.
 
+## [0.6.5] - 2026-12-18
+### Added
+- Trang trung gian **Chọn chế độ làm việc** (`DevMode-SimulationLocal/index.html`) hiển thị 3 thẻ chế độ kèm thống kê trực tiếp:
+  1. **Sổ Chính & Tra Cứu 2 Chiều** (`ledger.html`)
+  2. **Bàn Tiếp Nhận (Chưa bóc)** (`reception.html?mode=checkin`)
+  3. **Kiểm Tiền & Video Giám Sát** (`reception.html?mode=speed`)
+- Thêm nút `← Chế độ` trên cả `ledger.html` và `reception.html` để quay lại trang chọn chế độ bất cứ lúc nào.
+
 ## [0.6.4] - 2026-12-18
 ### Added
 - Chức năng **Tìm kiếm đa tác nhân** trong tab `Tìm Kiếm Nhanh` (`index.html`, `app.js`, `store.js`): tìm kiếm đồng thời theo `Tên / Biệt danh`, `Quan hệ xã hội`, và `Số tiền` (hỗ trợ `300k`, `>=500k`, `200k-500k`), cập nhật `FR-018` trong `spec.md`.

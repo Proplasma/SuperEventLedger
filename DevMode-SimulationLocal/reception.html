@@ -105,7 +105,8 @@
         </div>
       </div>
       <div class="topbar-actions">
-        <a href="index.html" class="btn btn-secondary btn-sm" style="text-decoration:none;">← Sổ Chính</a>
+        <a href="index.html" class="btn btn-ghost btn-sm" style="text-decoration:none;">← Chế độ</a>
+        <a href="ledger.html" class="btn btn-secondary btn-sm" style="text-decoration:none;">Sổ Chính</a>
         <button id="btnDownloadLastVideo" type="button" class="btn btn-secondary btn-sm hidden">Tải Video (.webm)</button>
         <button id="btnExportZip" type="button" class="btn btn-secondary btn-sm">Tải gói Bằng chứng (.zip)</button>
         <button id="btnCopyRecText" type="button" class="btn btn-secondary btn-sm">Copy Text</button>
@@ -569,12 +570,22 @@
       window.setPinnedRel = function (rel) {
         document.getElementById('pinnedRelationInput').value = rel;
         document.getElementById('recRelation').value = rel;
-        render();
+        const urlMode = new URLSearchParams(window.location.search).get('mode');
+      if (urlMode === 'checkin' || urlMode === 'detail' || urlMode === 'speed') {
+        switchMainMode(urlMode);
+      }
+
+      render();
       };
 
       document.getElementById('pinnedRelationInput').addEventListener('input', function (e) {
         if (isPinEnabled) document.getElementById('recRelation').value = e.target.value;
-        render();
+        const urlMode = new URLSearchParams(window.location.search).get('mode');
+      if (urlMode === 'checkin' || urlMode === 'detail' || urlMode === 'speed') {
+        switchMainMode(urlMode);
+      }
+
+      render();
       });
 
       document.getElementById('btnPinToggle').addEventListener('click', function () {
@@ -1428,6 +1439,11 @@
           toast('Đã khôi phục Video giám sát từ bộ nhớ!');
         }
       }).catch(() => {});
+
+      const urlMode = new URLSearchParams(window.location.search).get('mode');
+      if (urlMode === 'checkin' || urlMode === 'detail' || urlMode === 'speed') {
+        switchMainMode(urlMode);
+      }
 
       render();
     })();
