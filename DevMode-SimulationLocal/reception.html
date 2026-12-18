@@ -133,6 +133,10 @@
             <button type="button" class="chip-amount" onclick="setPinnedRel('Họ hàng')">Họ hàng</button>
             <button type="button" class="chip-amount" onclick="setPinnedRel('Hàng Xóm')">Hàng Xóm</button>
           </div>
+          <div id="leftLiveStats" style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px;padding-top:6px;border-top:1px dashed var(--border);font-size:11.5px;">
+            <span>Nhóm đang ghim: <strong id="statPinnedCount" class="num" style="color:var(--gh-link,#60a5fa);">0</strong> PB</span>
+            <span>Tiếp nhận: <strong id="statCheckinCount" class="num">0</strong> · Đã kiểm: <strong id="statDoneCount" class="num text-in">0</strong> · Chờ: <strong id="statWaitCount" class="num" style="color:var(--warn-color);">0</strong></span>
+          </div>
         </div>
 
         <!-- MODE 0: Bàn Tiếp Nhận (Chưa bóc phong bì - chưa biết số tiền) -->
@@ -442,10 +446,12 @@
       window.setPinnedRel = function (rel) {
         document.getElementById('pinnedRelationInput').value = rel;
         document.getElementById('recRelation').value = rel;
+        render();
       };
 
       document.getElementById('pinnedRelationInput').addEventListener('input', function (e) {
         if (isPinEnabled) document.getElementById('recRelation').value = e.target.value;
+        render();
       });
 
       document.getElementById('btnPinToggle').addEventListener('click', function () {
@@ -995,15 +1001,30 @@
       async function render() {
         const allList = await getAllItems();
         const filterVal = document.getElementById('recFilterStatus').value;
+        const pinnedRel = window.LedgerStore.removeVietnameseTones(document.getElementById('pinnedRelationInput').value);
         let total = 0;
         let pendingCount = 0;
+        let doneCount = 0;
+        let checkinCount = 0;
+        let pinnedCount = 0;
         allList.forEach((x) => {
           if (x.pendingAmount) pendingCount += 1;
-          else total += Number(x.amount) || 0;
+          else {
+            doneCount += 1;
+            total += Number(x.amount) || 0;
+          }
+          if (x.checkedIn || x.pendingAmount) checkinCount += 1;
+          if (pinnedRel && window.LedgerStore.removeVietnameseTones(x.relation) === pinnedRel) {
+            pinnedCount += 1;
+          }
         });
         document.getElementById('recCount').textContent = allList.length;
         document.getElementById('recTotal').textContent = total.toLocaleString('vi-VN') + ' ₫';
         document.getElementById('recPendingCount').textContent = pendingCount;
+        document.getElementById('statPinnedCount').textContent = pinnedCount;
+        document.getElementById('statCheckinCount').textContent = checkinCount;
+        document.getElementById('statDoneCount').textContent = doneCount;
+        document.getElementById('statWaitCount').textContent = pendingCount;
 
         const list = allList.filter((x) => {
           if (filterVal === 'PENDING') return Boolean(x.pendingAmount);

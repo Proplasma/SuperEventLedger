@@ -2,6 +2,10 @@
 
 Tất cả các thay đổi đáng chú ý của dự án **SuperEventLedger** được ghi nhận tại đây.
 
+## [0.6.2] - 2026-12-18
+### Added
+- Hiển thị bộ đếm trực tiếp ngay tại thanh Ghim mối quan hệ (ngay tầm mắt người nhập ở cả chế độ Tiếp nhận & Kiểm tiền) trong `reception.html`: số phong bì thuộc **Nhóm đang ghim**, số **Tiếp nhận**, **Đã kiểm** và **Chờ kiểm**.
+
 ## [0.6.1] - 2026-12-18
 ### Added
 - Tô sáng **màu xanh dương** trực tiếp lên các khoảng trắng đủ **2 lần Space (`  `)** (hoặc `|`) ngay bên trong ô nhập 1 dòng của `reception.html`, kèm dòng `Tách tự động` bên dưới để nhận biết tức thì khi gõ đủ dấu phân cách.
