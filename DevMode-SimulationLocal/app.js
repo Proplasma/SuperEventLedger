@@ -134,24 +134,24 @@
       ? `
         <div class="suggestion-banner">
           <div>
-            <div style="font-size:13px;font-weight:700;color:var(--suggestion-title);">💡 GỢI Ý MỨC ĐI LẠI CHO PHẢI PHÉP</div>
+            <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:var(--accent);">Gợi ý mức đi lại cho phải phép</div>
             <div style="font-size:13px;margin-top:4px;">
-              Lần gần nhất họ đi bạn: <strong>${formatVND(lastTheyToMe.amount)}</strong>
+              Lần gần nhất họ đi bạn: <strong class="num">${formatVND(lastTheyToMe.amount)}</strong>
               (${escapeHtml(lastTheyToMe.eventType)} · ${escapeHtml(lastTheyToMe.date)})
-              ${inflationPct !== 0 ? ` · Điều chỉnh trượt giá <strong>${inflationPct > 0 ? '+' : ''}${inflationPct}%</strong>` : ''}
+              ${inflationPct !== 0 ? ` · Điều chỉnh trượt giá <strong class="num">${inflationPct > 0 ? '+' : ''}${inflationPct}%</strong>` : ''}
             </div>
-            ${c.diff > 0 ? `<div style="font-size:12px;color:var(--warn-color);margin-top:4px;">⚠ Tổng họ đang đi bạn nhiều hơn ${formatVND(c.diff)} — bạn có thể cân nhắc đi nhỉnh hơn mức tối thiểu.</div>` : ''}
+            ${c.diff > 0 ? `<div style="font-size:12px;color:var(--warn-color);margin-top:4px;">Tổng họ đang đi bạn nhiều hơn ${formatVND(c.diff)} — cân nhắc đi nhỉnh hơn mức tối thiểu.</div>` : ''}
           </div>
           <div class="text-right">
-            <div style="font-size:12px;color:var(--text-muted);">Mức tối thiểu đề xuất</div>
+            <div style="font-size:11.5px;color:var(--text-muted);">Mức tối thiểu đề xuất</div>
             <div class="suggestion-amount">${formatVND(suggestedMin)}</div>
           </div>
         </div>`
       : `
         <div class="suggestion-banner">
           <div>
-            <div style="font-size:13px;font-weight:700;color:var(--suggestion-title);">💡 GỢI Ý MỨC ĐI LẠI</div>
-            <div style="font-size:13px;margin-top:4px;">Chưa có lịch sử họ đi bạn — bạn hãy cân nhắc mức phổ thông theo nhóm quan hệ <strong>${escapeHtml(c.relation)}</strong>.</div>
+            <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:var(--accent);">Gợi ý mức đi lại</div>
+            <div style="font-size:13px;margin-top:4px;">Chưa có lịch sử họ đi bạn — cân nhắc mức phổ thông theo nhóm quan hệ <strong>${escapeHtml(c.relation)}</strong>.</div>
           </div>
         </div>`;
 
@@ -419,47 +419,47 @@
 
     const insights = [];
     if (totalOut > 0) {
-      insights.push(`🔥 Tổng cộng bạn đã <strong>"cháy ví" ${formatVND(totalOut)}</strong> qua <strong>${a.outCount} lượt</strong> đi phong bì/quà (trung bình <strong>${formatVND(a.avgOut)}/lượt</strong>).`);
+      insights.push(`Tổng cộng bạn đã chi <strong class="num">${formatVND(totalOut)}</strong> qua <strong>${a.outCount} lượt</strong> đi phong bì/quà (trung bình <strong class="num">${formatVND(a.avgOut)}/lượt</strong>).`);
     }
     if (a.byRelation.length > 0 && a.byRelation[0].outSum > 0) {
       const topRel = a.byRelation[0];
       const pct = totalOut > 0 ? Math.round((topRel.outSum / totalOut) * 100) : 0;
-      insights.push(`👥 Nhóm ngốn ví nhiều nhất là <strong>${escapeHtml(topRel.label)}</strong>: chiếm <strong>${pct}%</strong> tổng chi (${formatVND(topRel.outSum)}).`);
+      insights.push(`Nhóm chi nhiều nhất là <strong>${escapeHtml(topRel.label)}</strong>: chiếm <strong class="num">${pct}%</strong> tổng chi (<span class="num">${formatVND(topRel.outSum)}</span>).`);
     }
     if (a.topAmount !== null) {
-      insights.push(`🧧 Mệnh giá bạn hay đi nhất là <strong>${formatVND(a.topAmount)}</strong> (${a.topAmountCount}/${a.outCount} lần).`);
+      insights.push(`Mệnh giá đi phổ biến nhất là <strong class="num">${formatVND(a.topAmount)}</strong> (${a.topAmountCount}/${a.outCount} lần).`);
     }
     if (a.maxOutTx) {
-      insights.push(`💸 Khoản chi đơn lẻ lớn nhất: <strong>${formatVND(a.maxOutTx.amount)}</strong> cho <strong>${escapeHtml(a.maxOutTx.name)}</strong> (${escapeHtml(a.maxOutTx.eventType)}).`);
+      insights.push(`Khoản chi đơn lẻ lớn nhất: <strong class="num">${formatVND(a.maxOutTx.amount)}</strong> cho <strong>${escapeHtml(a.maxOutTx.name)}</strong> (${escapeHtml(a.maxOutTx.eventType)}).`);
     }
     if (a.unreciprocatedCount > 0) {
-      insights.push(`⏳ Hiện có <strong>${a.unreciprocatedCount} người</strong> bạn đã đi họ nhưng chưa có lượt họ đi lại mình (sắp tới có dịp sẽ dễ thu hồi dần!).`);
+      insights.push(`Hiện có <strong>${a.unreciprocatedCount} người</strong> bạn đã đi họ nhưng chưa có lượt họ đi lại mình.`);
     }
     if (a.oweThemCount > 0) {
-      insights.push(`⚖️ Bạn đang cần đi lại cho <strong>${a.oweThemCount} người</strong> (họ đang đi bạn nhiều hơn).`);
+      insights.push(`Bạn đang cần đi lại cho <strong>${a.oweThemCount} người</strong> (họ đang đi bạn nhiều hơn).`);
     }
 
     container.innerHTML = `
       <div class="summary-3col">
         <div class="mini-stat">
-          <div class="mini-stat-label">🔥 Tổng "Cháy Ví" (Tôi đi họ)</div>
+          <div class="mini-stat-label">Tổng "Cháy Ví" (Tôi đi họ)</div>
           <div class="mini-stat-val text-out">${formatVND(totalOut)}</div>
           <div class="hint-text">TB ${formatVND(a.avgOut)} / lượt</div>
         </div>
         <div class="mini-stat">
-          <div class="mini-stat-label">📥 Tỷ lệ đã thu hồi</div>
+          <div class="mini-stat-label">Tỷ lệ đã thu hồi</div>
           <div class="mini-stat-val text-in">${a.recoveryRate}%</div>
           <div class="hint-text">Đã nhận ${formatVND(a.kpis.totalThey)}</div>
         </div>
         <div class="mini-stat">
-          <div class="mini-stat-label">🧧 Mức đi phổ biến nhất</div>
+          <div class="mini-stat-label">Mức đi phổ biến nhất</div>
           <div class="mini-stat-val">${a.topAmount !== null ? formatVND(a.topAmount) : '—'}</div>
           <div class="hint-text">${a.topAmountCount}/${a.outCount} lượt đi</div>
         </div>
       </div>
 
       <div class="card" style="margin-top:14px;">
-        <h3 style="margin:0 0 6px;font-size:15px;">🧠 Nhận xét suy ra từ sổ của bạn</h3>
+        <h3 style="margin:0 0 6px;font-size:14.5px;">Tóm tắt suy ra từ sổ</h3>
         <ul class="insight-list">
           ${insights.length ? insights.map((x) => `<li>${x}</li>`).join('') : '<li>Chưa đủ dữ liệu để phân tích.</li>'}
         </ul>
@@ -467,17 +467,17 @@
 
       <div class="analytics-grid">
         <div class="card">
-          <h3 style="margin:0;font-size:15px;">👥 Cháy ví theo Nhóm Quan Hệ</h3>
+          <h3 style="margin:0;font-size:14.5px;">Theo nhóm quan hệ</h3>
           <div class="bar-list">${relBars}</div>
         </div>
         <div class="card">
-          <h3 style="margin:0;font-size:15px;">🎉 Cháy ví theo Dịp / Sự Kiện</h3>
+          <h3 style="margin:0;font-size:14.5px;">Theo dịp / sự kiện</h3>
           <div class="bar-list">${evBars}</div>
         </div>
       </div>
 
       <div class="card" style="margin-top:14px;">
-        <h3 style="margin:0 0 10px;font-size:15px;">🏆 Top Nhân Vật "Ngốn Ví" Nhất (Click để xem chi tiết)</h3>
+        <h3 style="margin:0 0 10px;font-size:14.5px;">Top nhân vật chi nhiều nhất</h3>
         <div class="table-wrap">
           <table class="data-table">
             <thead>
@@ -590,11 +590,14 @@
   // Theme (Default: dark to protect eyes)
   const THEME_KEY = 'superEventLedger_theme_v1';
 
+  const SVG_SUN = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>';
+  const SVG_MOON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+
   function applyTheme(theme) {
     const isDark = theme === 'dark';
     document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
     const btn = document.getElementById('btnToggleTheme');
-    if (btn) btn.textContent = isDark ? '☀️ Sáng' : '🌙 Tối';
+    if (btn) btn.innerHTML = isDark ? SVG_SUN : SVG_MOON;
     localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
   }
 
@@ -603,11 +606,11 @@
     if (!btn || !Sync) return;
     const cfg = Sync.loadConfig();
     if (cfg.enabled && cfg.url && cfg.token) {
-      btn.textContent = '🟢 Đã nối Sheet';
+      btn.innerHTML = '<span class="status-dot status-online"></span> Đã nối Sheet';
     } else if (cfg.url && cfg.token) {
-      btn.textContent = '🟡 Sẵn sàng nối Sheet';
+      btn.innerHTML = '<span class="status-dot status-ready"></span> Sẵn sàng nối';
     } else {
-      btn.textContent = '⚪ Offline';
+      btn.innerHTML = '<span class="status-dot status-offline"></span> Offline';
     }
   }
 

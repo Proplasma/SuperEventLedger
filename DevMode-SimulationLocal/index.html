@@ -3,94 +3,99 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SuperEventLedger — Quản lý Phong bì & Quà cáp 2 Chiều (DevMode Local)</title>
+  <title>SuperEventLedger — Sổ Phong Bì & Quà Cáp 2 Chiều</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <header class="topbar">
-    <div class="topbar-left">
+    <div class="topbar-inner">
       <div class="brand">
-        <span class="brand-icon">🧧</span>
+        <div class="brand-mark" aria-hidden="true">SL</div>
         <div>
           <h1>SuperEventLedger</h1>
-          <span class="badge badge-dev">DevMode Local Simulation</span>
+          <span class="brand-sub">Sổ đối soát nghĩa tình 2 chiều</span>
         </div>
       </div>
-    </div>
 
-    <div class="topbar-actions">
-      <button id="btnSyncBadge" class="btn btn-secondary" type="button" title="Trạng thái kết nối Google Sheet">
-        ⚪ Offline
-      </button>
-
-      <button id="btnToggleTheme" class="btn btn-secondary" type="button" title="Chuyển chế độ Sáng / Tối">
-        ☀️ Sáng
-      </button>
-
-      <button id="btnAddTx" class="btn btn-primary">
-        <span>＋</span> Ghi nhận nhanh
-      </button>
-
-      <div class="dropdown">
-        <button id="btnDataMenu" class="btn btn-secondary" type="button">
-          ⚙ Dữ liệu ▾
+      <div class="topbar-actions">
+        <button id="btnSyncBadge" class="btn btn-ghost btn-sm" type="button" title="Trạng thái kết nối Google Sheet">
+          <span class="status-dot status-offline"></span> Offline
         </button>
-        <div id="dataMenuDropdown" class="dropdown-menu hidden">
-          <button id="btnOpenSyncModal" type="button">🔗 Kết nối Google Sheet</button>
-          <hr />
-          <button id="btnExportJson" type="button">⬇ Xuất file JSON (Backup)</button>
-          <button id="btnImportJson" type="button">⬆ Nhập file JSON</button>
-          <input id="fileImportInput" type="file" accept=".json" class="hidden" />
-          <hr />
-          <button id="btnSeedData" type="button">🌱 Nạp lại dữ liệu mẫu</button>
-          <button id="btnClearData" type="button" class="text-danger">🗑 Xóa toàn bộ dữ liệu</button>
-        </div>
-      </div>
 
-      <button id="btnOpenDebug" class="btn btn-debug" type="button" title="Xem nhật ký lỗi & xuất báo cáo gửi dev">
-        🐞 Debug <span id="errorCountBadge" class="error-badge hidden">0</span>
-      </button>
+        <button id="btnToggleTheme" class="btn btn-ghost btn-icon-only" type="button" title="Chuyển chế độ Sáng / Tối" aria-label="Chuyển chế độ Sáng / Tối">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+        </button>
+
+        <div class="dropdown">
+          <button id="btnDataMenu" class="btn btn-secondary btn-sm" type="button">
+            Dữ liệu
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+          </button>
+          <div id="dataMenuDropdown" class="dropdown-menu hidden">
+            <button id="btnOpenSyncModal" type="button">Kết nối Google Sheet</button>
+            <hr />
+            <button id="btnExportJson" type="button">Xuất file JSON (Backup)</button>
+            <button id="btnImportJson" type="button">Nhập file JSON</button>
+            <input id="fileImportInput" type="file" accept=".json" class="hidden" />
+            <hr />
+            <button id="btnSeedData" type="button">Nạp lại dữ liệu gốc</button>
+            <button id="btnClearData" type="button" class="text-danger">Xóa toàn bộ dữ liệu</button>
+          </div>
+        </div>
+
+        <button id="btnOpenDebug" class="btn btn-ghost btn-sm" type="button" title="Nhật ký lỗi & Debug Report">
+          Log <span id="errorCountBadge" class="error-badge hidden">0</span>
+        </button>
+
+        <button id="btnAddTx" class="btn btn-primary btn-sm">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Ghi nhận
+        </button>
+      </div>
     </div>
   </header>
 
   <main class="container">
-    <!-- KPI Overview Strip -->
-    <section class="kpi-grid" aria-label="Tổng quan tài chính 2 chiều">
-      <div class="kpi-card">
-        <div class="kpi-label">🔥 Tổng Tôi đi họ (Cháy ví)</div>
-        <div id="kpiMeToThey" class="kpi-value text-out">0 ₫</div>
+    <!-- Unified Ledger Summary Bar -->
+    <section class="ledger-strip" aria-label="Tổng quan tài chính 2 chiều">
+      <div class="ledger-cell">
+        <div class="kpi-label">Tôi đi họ (Đã chi)</div>
+        <div id="kpiMeToThey" class="kpi-value text-out num">0 ₫</div>
         <div id="kpiMeToTheyCount" class="kpi-sub">0 lượt</div>
       </div>
-      <div class="kpi-card">
-        <div class="kpi-label">Tổng Họ đi tôi</div>
-        <div id="kpiTheyToMe" class="kpi-value text-in">0 ₫</div>
+      <div class="ledger-cell">
+        <div class="kpi-label">Họ đi tôi (Đã nhận)</div>
+        <div id="kpiTheyToMe" class="kpi-value text-in num">0 ₫</div>
         <div id="kpiTheyToMeCount" class="kpi-sub">0 lượt</div>
       </div>
-      <div class="kpi-card">
-        <div class="kpi-label">Chênh lệch ròng (Họ đi - Tôi đi)</div>
-        <div id="kpiNetDiff" class="kpi-value">0 ₫</div>
+      <div class="ledger-cell">
+        <div class="kpi-label">Chênh lệch ròng</div>
+        <div id="kpiNetDiff" class="kpi-value num">0 ₫</div>
         <div id="kpiNetDesc" class="kpi-sub">Cân bằng</div>
       </div>
-      <div class="kpi-card">
-        <div class="kpi-label">Danh bạ & Giao dịch</div>
-        <div id="kpiTotalPeople" class="kpi-value">0 người</div>
+      <div class="ledger-cell">
+        <div class="kpi-label">Quy mô sổ</div>
+        <div id="kpiTotalPeople" class="kpi-value num">0 người</div>
         <div id="kpiTotalTx" class="kpi-sub">0 giao dịch</div>
       </div>
     </section>
 
-    <!-- 3 Sheet-Mirroring Tabs -->
+    <!-- Navigation Tabs -->
     <nav class="tabs" role="tablist">
       <button class="tab-btn active" data-tab="quick-search" role="tab" aria-selected="true">
-        🔍 Tìm Kiếm Nhanh
+        Tìm Kiếm Nhanh
       </button>
       <button class="tab-btn" data-tab="history" role="tab" aria-selected="false">
-        📜 Lịch Sử <span id="tabHistoryCount" class="tab-count">0</span>
+        Lịch Sử <span id="tabHistoryCount" class="tab-count">0</span>
       </button>
       <button class="tab-btn" data-tab="characters" role="tab" aria-selected="false">
-        👥 Nhân Vật <span id="tabCharCount" class="tab-count">0</span>
+        Nhân Vật <span id="tabCharCount" class="tab-count">0</span>
       </button>
       <button class="tab-btn" data-tab="analytics" role="tab" aria-selected="false">
-        📊 Phân Tích Cháy Ví
+        Phân Tích
       </button>
     </nav>
 
@@ -99,18 +104,18 @@
       <div class="search-hero card">
         <div class="search-row">
           <div class="search-input-wrap">
-            <span class="search-icon">🔍</span>
+            <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
             <input
               id="quickSearchInput"
               type="text"
-              placeholder="Nhập Tên, Quan hệ hoặc Biệt danh (vd: Đô, Đồng nghiệp, Hùng cận)..."
+              placeholder="Tìm theo tên, quan hệ hoặc biệt danh (vd: Hieu, Ban Be Cap 3, Thang Beo)..."
               autocomplete="off"
             />
             <button id="btnClearQuickSearch" class="btn-icon hidden" title="Xóa tìm kiếm">✕</button>
           </div>
 
           <div class="inflation-box">
-            <label for="inflationInput">Trượt giá / Hệ số:</label>
+            <label for="inflationInput">Hệ số trượt giá</label>
             <div class="input-suffix">
               <input id="inflationInput" type="number" min="-50" max="200" step="5" value="0" />
               <span>%</span>
@@ -123,7 +128,7 @@
 
       <div id="quickSearchResult" class="quick-result-area">
         <div class="empty-state card">
-          <p>Chọn hoặc gõ tên một người ở trên để xem <strong>Tổng kết 2 chiều</strong>, <strong>Gợi ý mức đi lại</strong> và <strong>Lịch sử qua lại</strong>.</p>
+          <p>Chọn hoặc gõ tên một người ở trên để xem <strong>tổng kết 2 chiều</strong>, <strong>gợi ý mức đi lại</strong> và <strong>lịch sử qua lại</strong>.</p>
         </div>
       </div>
     </section>
@@ -133,7 +138,7 @@
       <div class="card">
         <div class="toolbar">
           <div class="toolbar-filters">
-            <input id="historySearch" type="text" placeholder="Lọc theo tên, dịp, mô tả quà..." />
+            <input id="historySearch" type="text" placeholder="Lọc theo tên, dịp, ghi chú..." />
             <select id="historyFilterDir">
               <option value="ALL">Tất cả chiều</option>
               <option value="ME_TO_THEY">Tôi đi họ</option>
@@ -154,21 +159,21 @@
               <option value="Hiện vật">Hiện vật</option>
             </select>
           </div>
-          <button id="btnAddTxFromHistory" class="btn btn-primary btn-sm">＋ Thêm giao dịch</button>
+          <button id="btnAddTxFromHistory" class="btn btn-primary btn-sm">+ Thêm giao dịch</button>
         </div>
 
         <div class="table-wrap">
           <table class="data-table">
             <thead>
               <tr>
-                <th>Mã GD</th>
+                <th>Mã</th>
                 <th>Ngày</th>
                 <th>Nhân vật</th>
                 <th>Quan hệ</th>
                 <th>Chiều</th>
                 <th>Dịp</th>
                 <th>Hình thức</th>
-                <th class="text-right">Giá trị (VNĐ)</th>
+                <th class="text-right">Giá trị</th>
                 <th>Ghi chú</th>
                 <th class="text-center">Thao tác</th>
               </tr>
@@ -195,22 +200,22 @@
               <option value="name_asc">Tên A → Z</option>
             </select>
           </div>
-          <span class="hint-text">💡 Click vào một dòng để xem chi tiết tại Tìm Kiếm Nhanh</span>
+          <span class="hint-text">Click vào một dòng để mở hồ sơ chi tiết</span>
         </div>
 
         <div class="table-wrap">
           <table class="data-table">
             <thead>
               <tr>
-                <th>ID</th>
+                <th>Mã</th>
                 <th>Tên</th>
                 <th>Quan hệ</th>
-                <th>Ghi chú / Biệt danh</th>
+                <th>Biệt danh / Ghi chú</th>
                 <th class="text-right">Tôi đi họ</th>
                 <th class="text-right">Họ đi tôi</th>
                 <th class="text-right">Chênh lệch</th>
                 <th>Trạng thái</th>
-                <th class="text-center">Số lần</th>
+                <th class="text-center">Lượt</th>
                 <th class="text-center">Thao tác</th>
               </tr>
             </thead>
@@ -219,7 +224,8 @@
         </div>
       </div>
     </section>
-    <!-- TAB 4: PHÂN TÍCH CHÁY VÍ -->
+
+    <!-- TAB 4: PHÂN TÍCH -->
     <section id="tab-analytics" class="tab-panel">
       <div id="analyticsContent"></div>
     </section>
@@ -229,52 +235,51 @@
   <div id="txModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="txModalTitle">
     <div class="modal">
       <div class="modal-header">
-        <h2 id="txModalTitle">Ghi nhận Giao dịch Mới</h2>
+        <h2 id="txModalTitle">Ghi nhận giao dịch mới</h2>
         <button id="btnCloseTxModal" class="btn-icon" type="button">✕</button>
       </div>
       <form id="txForm" class="modal-body">
         <input type="hidden" id="txIdInput" />
 
-        <div class="form-section-title">1. Định danh Nhân Vật</div>
+        <div class="form-section-title">1. Định danh nhân vật</div>
         <div class="form-grid">
           <div class="form-group">
             <label for="txNameInput">Tên người đó <span class="req">*</span></label>
-            <input id="txNameInput" type="text" list="existingNamesList" placeholder="vd: Nguyễn Bằng Đô" required />
+            <input id="txNameInput" type="text" list="existingNamesList" placeholder="vd: Nguyễn Xuân Giang" required />
             <datalist id="existingNamesList"></datalist>
           </div>
           <div class="form-group">
             <label for="txRelationInput">Quan hệ xã hội <span class="req">*</span></label>
-            <input id="txRelationInput" type="text" list="relationSuggestionsList" placeholder="vd: Đồng nghiệp, Bạn cấp 3" required />
+            <input id="txRelationInput" type="text" list="relationSuggestionsList" placeholder="vd: Đồng Niên, Bạn Bè Cấp 3" required />
             <datalist id="relationSuggestionsList">
+              <option value="Đồng Niên"></option>
               <option value="Đồng nghiệp"></option>
-              <option value="Bạn cấp 2"></option>
-              <option value="Bạn cấp 3"></option>
+              <option value="Bạn Bè Cấp 3"></option>
+              <option value="Bạn Bè Xã Giao"></option>
               <option value="Bạn đại học"></option>
               <option value="Họ hàng"></option>
-              <option value="Hàng xóm"></option>
-              <option value="Bạn thân"></option>
-              <option value="Đối tác"></option>
+              <option value="Hàng Xóm"></option>
               <option value="Khác"></option>
             </datalist>
           </div>
           <div class="form-group form-full">
-            <label for="txAliasInput">Ghi chú / Biệt danh (để phân biệt nếu trùng Tên + Quan hệ)</label>
-            <input id="txAliasInput" type="text" placeholder="vd: Hùng cận, Làm cùng team Marketing..." />
+            <label for="txAliasInput">Biệt danh / Ghi chú (phân biệt nếu trùng Tên + Quan hệ)</label>
+            <input id="txAliasInput" type="text" placeholder="vd: Hiếu Màu, Thắng Béo..." />
           </div>
         </div>
 
-        <div class="form-section-title">2. Chi tiết Phong bì / Quà cáp</div>
+        <div class="form-section-title">2. Chi tiết phong bì / quà</div>
         <div class="form-grid">
           <div class="form-group">
             <label>Chiều giao dịch <span class="req">*</span></label>
             <div class="radio-group">
               <label class="radio-pill">
                 <input type="radio" name="txDirection" value="ME_TO_THEY" checked />
-                <span>📤 Tôi đi họ</span>
+                <span>Tôi đi họ</span>
               </label>
               <label class="radio-pill">
                 <input type="radio" name="txDirection" value="THEY_TO_ME" />
-                <span>📥 Họ đi tôi</span>
+                <span>Họ đi tôi</span>
               </label>
             </div>
           </div>
@@ -305,13 +310,13 @@
           </div>
 
           <div id="giftDescGroup" class="form-group form-full hidden">
-            <label for="txGiftDescInput">Mô tả hiện vật (vd: 1 chỉ vàng, Bộ nồi...)</label>
+            <label for="txGiftDescInput">Mô tả hiện vật (vd: 1 chỉ vàng, Bộ ấm chén...)</label>
             <input id="txGiftDescInput" type="text" placeholder="Nhập tên món quà..." />
           </div>
 
           <div class="form-group form-full">
             <label for="txAmountInput">Giá trị quy đổi (VNĐ) <span class="req">*</span></label>
-            <input id="txAmountInput" type="number" min="0" step="1000" placeholder="500000" required />
+            <input id="txAmountInput" type="number" min="0" step="1000" placeholder="300000" required />
             <div class="quick-amounts">
               <button type="button" class="chip-amount" data-val="200000">200k</button>
               <button type="button" class="chip-amount" data-val="300000">300k</button>
@@ -324,13 +329,13 @@
 
           <div class="form-group form-full">
             <label for="txNoteInput">Ghi chú sự kiện</label>
-            <input id="txNoteInput" type="text" placeholder="vd: Đi chung nhóm phòng IT, tổ chức tại nhà hàng X..." />
+            <input id="txNoteInput" type="text" placeholder="vd: Đám cưới Anh Dương, đi chung nhóm..." />
           </div>
         </div>
 
         <div class="modal-footer">
           <button id="btnCancelTxModal" type="button" class="btn btn-secondary">Hủy</button>
-          <button type="submit" class="btn btn-primary">💾 Lưu giao dịch</button>
+          <button type="submit" class="btn btn-primary">Lưu giao dịch</button>
         </div>
       </form>
     </div>
@@ -340,7 +345,7 @@
   <div id="charModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
     <div class="modal modal-sm">
       <div class="modal-header">
-        <h2>Chỉnh sửa Nhân Vật</h2>
+        <h2>Chỉnh sửa nhân vật</h2>
         <button id="btnCloseCharModal" class="btn-icon" type="button">✕</button>
       </div>
       <form id="charForm" class="modal-body">
@@ -354,10 +359,10 @@
           <input id="editCharRelation" type="text" required />
         </div>
         <div class="form-group">
-          <label for="editCharAlias">Ghi chú / Biệt danh</label>
+          <label for="editCharAlias">Biệt danh / Ghi chú</label>
           <input id="editCharAlias" type="text" />
         </div>
-        <p class="hint-text">Cập nhật tại đây sẽ tự động đồng bộ tên & quan hệ trên toàn bộ lịch sử liên quan.</p>
+        <p class="hint-text">Cập nhật tại đây sẽ đồng bộ tên & quan hệ trên toàn bộ lịch sử liên quan.</p>
         <div class="modal-footer">
           <button id="btnCancelCharModal" type="button" class="btn btn-secondary">Hủy</button>
           <button type="submit" class="btn btn-primary">Cập nhật</button>
@@ -370,24 +375,24 @@
   <div id="debugModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
     <div class="modal modal-lg">
       <div class="modal-header">
-        <h2>🐞 Debug & Báo cáo Lỗi Nhanh</h2>
+        <h2>Nhật ký lỗi & Debug Report</h2>
         <button id="btnCloseDebugModal" class="btn-icon" type="button">✕</button>
       </div>
       <div class="modal-body">
         <div class="debug-actions">
-          <button id="btnCopyDebugReport" class="btn btn-primary" type="button">📋 Copy Debug Report (1 chạm)</button>
-          <button id="btnSimulateError" class="btn btn-secondary" type="button">⚡ Tạo lỗi thử nghiệm</button>
-          <button id="btnClearDebugLog" class="btn btn-secondary text-danger" type="button">🗑 Xóa log lỗi</button>
+          <button id="btnCopyDebugReport" class="btn btn-primary btn-sm" type="button">Copy Debug Report</button>
+          <button id="btnSimulateError" class="btn btn-secondary btn-sm" type="button">Tạo lỗi thử nghiệm</button>
+          <button id="btnClearDebugLog" class="btn btn-secondary btn-sm text-danger" type="button">Xóa log lỗi</button>
         </div>
-        <p class="hint-text">Khi gặp lỗi, chỉ cần bấm <strong>Copy Debug Report</strong> rồi dán vào khung chat để sửa ngay.</p>
+        <p class="hint-text">Khi gặp sự cố, bấm <strong>Copy Debug Report</strong> rồi dán vào khung chat để sửa nhanh.</p>
 
         <div class="debug-section">
-          <h3>Danh sách Lỗi đã ghi nhận (<span id="debugErrorCount">0</span>)</h3>
+          <h3>Lỗi đã ghi nhận (<span id="debugErrorCount">0</span>)</h3>
           <div id="debugErrorList" class="debug-box"></div>
         </div>
 
         <div class="debug-section">
-          <h3>20 Thao tác gần nhất (Breadcrumbs)</h3>
+          <h3>20 thao tác gần nhất</h3>
           <div id="debugBreadcrumbList" class="debug-box"></div>
         </div>
       </div>
@@ -398,7 +403,7 @@
   <div id="syncModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
     <div class="modal">
       <div class="modal-header">
-        <h2>🔗 Kết nối Database Google Sheet</h2>
+        <h2>Kết nối Database Google Sheet</h2>
         <button id="btnCloseSyncModal" class="btn-icon" type="button">✕</button>
       </div>
       <div class="modal-body">
@@ -420,12 +425,12 @@
         <div id="syncLastInfo" class="hint-text" style="margin-top:8px;"></div>
         <div class="modal-footer" style="justify-content:space-between;flex-wrap:wrap;">
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button id="btnPullFromSheet" type="button" class="btn btn-secondary btn-sm">⬇ Kéo từ Sheet về Web</button>
-            <button id="btnPushToSheet" type="button" class="btn btn-secondary btn-sm">⬆ Đẩy Web lên Sheet</button>
+            <button id="btnPullFromSheet" type="button" class="btn btn-secondary btn-sm">Kéo từ Sheet về Web</button>
+            <button id="btnPushToSheet" type="button" class="btn btn-secondary btn-sm">Đẩy Web lên Sheet</button>
           </div>
           <div style="display:flex;gap:8px;">
             <button id="btnCancelSyncModal" type="button" class="btn btn-secondary">Đóng</button>
-            <button id="btnSaveSyncConfig" type="button" class="btn btn-primary">💾 Lưu cấu hình</button>
+            <button id="btnSaveSyncConfig" type="button" class="btn btn-primary">Lưu cấu hình</button>
           </div>
         </div>
       </div>
