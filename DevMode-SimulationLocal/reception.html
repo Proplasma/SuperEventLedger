@@ -36,8 +36,10 @@
     .guide-box { margin-top: 10px; padding: 9px 11px; border-radius: 6px; background: var(--surface-alt); border: 1px solid var(--border); font-size: 12px; color: var(--text-muted); line-height: 1.55; overflow-wrap: anywhere; }
     .guide-box strong { color: var(--text); }
     .thumb-img { width: 52px; height: 39px; object-fit: cover; border-radius: 4px; border: 1px solid var(--border); cursor: pointer; display: block; }
-    .mode-pills { display: flex; gap: 6px; margin-bottom: 12px; }
-    .mode-pill { flex: 1; display: flex; align-items: center; justify-content: center; text-align: center; padding: 7px 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface-alt); color: var(--text-muted); font-family: inherit; font-weight: 600; font-size: 12px; line-height: 1.3; cursor: pointer; }
+    .mode-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+    .mode-pill { flex: 1 1 115px; display: flex; align-items: center; justify-content: center; text-align: center; padding: 7px 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface-alt); color: var(--text-muted); font-family: inherit; font-weight: 600; font-size: 12px; line-height: 1.3; cursor: pointer; }
+    .sub-pills { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
+    .amt-pending-wrap { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
     .mode-pill.active { border-color: var(--gh-link, var(--accent)); color: var(--text); background: var(--accent-soft); }
     .video-seek-btn { background: var(--accent-soft); border: 1px solid var(--gh-link, var(--accent)); color: var(--gh-link, var(--text)); border-radius: 4px; padding: 3px 7px; font-family: "JetBrains Mono", monospace; font-size: 11.5px; cursor: pointer; white-space: nowrap; }
     .data-table td.wrap-cell { white-space: normal; min-width: 130px; max-width: 240px; word-break: break-word; }
@@ -138,9 +140,9 @@
 
         <!-- MODE 1: Nhập siêu tốc (Song song: 1 dòng HOẶC Enter từng ô) -->
         <div id="speedSection" style="margin-top:12px;">
-          <div style="display:flex;gap:6px;margin-bottom:8px;">
-            <button id="subPillStep" type="button" class="mode-pill active" style="padding:5px 8px;font-size:12px;">Enter nối tiếp (Tên ↵ Tiền ↵ Ghi chú)</button>
-            <button id="subPillLine" type="button" class="mode-pill" style="padding:5px 8px;font-size:12px;">1 dòng (2 Space / |)</button>
+          <div class="sub-pills">
+            <button id="subPillStep" type="button" class="mode-pill active" style="padding:7px 10px;font-size:12.5px;">Kiểu 1: Enter nối tiếp (Tên ↵ Tiền ↵ Ghi chú)</button>
+            <button id="subPillLine" type="button" class="mode-pill" style="padding:7px 10px;font-size:12.5px;">Kiểu 2: Gõ 1 dòng (ngăn cách 2 Space hoặc |)</button>
           </div>
 
           <!-- Kiểu A: Enter nối tiếp 3 ô -->
@@ -845,7 +847,7 @@
               ? `<img src="${item.photoDataUrl}" class="thumb-img" onclick="viewPhoto('${item.photoDataUrl}')" title="Bấm xem ảnh to" />`
               : '<span class="hint-text">—</span>';
             const amtCell = item.pendingAmount
-              ? `<span class="pill pill-warn">Chờ kiểm</span> <button type="button" class="video-seek-btn" onclick="fillAmountForPending(${item.id})">+ Nhập tiền</button>`
+              ? `<div class="amt-pending-wrap"><span class="pill pill-warn">Chờ kiểm</span><button type="button" class="video-seek-btn" onclick="fillAmountForPending(${item.id})">+ Nhập tiền</button></div>`
               : `<strong>${Number(item.amount).toLocaleString('vi-VN')} ₫</strong>`;
             return `
               <tr>
