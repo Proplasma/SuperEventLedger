@@ -20,3 +20,10 @@ Ghi chép lại các lỗi thực tế đã gặp trong quá trình phát triể
 - **Triệu chứng**: Toàn bộ nút trên `reception.html` không tương tác được.
 - **Nguyên nhân gốc rễ**: Lặp dòng `const amtCell = ...` 2 lần trong `render()` gây `SyntaxError: Identifier 'amtCell' has already been declared`, khiến toàn bộ `<script>` nội tuyến không thể thực thi.
 - **Cách đã sửa**: Xóa dòng khai báo trùng và bổ sung kiểm tra cú pháp `node -c` cho cả `<script>` nội tuyến trong file `.html` trước khi push.
+
+---
+
+## [ERR-003] Nhập số tiền thập phân `1.5tr` / `1,5tr` bị nhân nhầm thành `15.000.000đ` (2026-12-18)
+- **Triệu chứng**: Khi gõ `1.5tr` hoặc `1,5tr` ở ô nhập nhanh hoặc Tìm kiếm đa tác nhân, hệ thống tính thành `15.000.000 đ` thay vì `1.500.000 đ`.
+- **Nguyên nhân gốc rễ**: `parseAmountToken` (trong `store.js`) và `parseAmount` (trong `reception.html`) đã xóa sạch dấu `.` và `,` trước khi kiểm tra hậu tố `tr` / `k`.
+- **Cách đã sửa**: Khớp biểu thức chính quy `tr` / `k` trước (cho phép dấu `.` hoặc `,` thập phân), sau đó mới xóa dấu phân cách hàng nghìn cho số VNĐ nguyên; đồng thời dùng chung `LedgerStore.parseAmountToken` cho cả `reception.html`.

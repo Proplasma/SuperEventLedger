@@ -2,6 +2,10 @@
 
 Tất cả các thay đổi đáng chú ý của dự án **SuperEventLedger** được ghi nhận tại đây.
 
+## [0.7.2] - 2026-12-18
+### Fixed
+- Khắc phục lỗi nghiêm trọng khi phân tích số tiền thập phân `1.5tr` / `1,5tr` bị tính nhầm thành `15.000.000đ` trong `store.js` và hợp nhất `reception.html` dùng chung `LedgerStore.parseAmountToken`.
+
 ## [0.7.1] - 2026-12-18
 ### Fixed
 - Khắc phục lỗi `clearAllData()` bị ghi đè lại dữ liệu mẫu cá nhân ở lần tải trang tiếp theo (`store.js`).

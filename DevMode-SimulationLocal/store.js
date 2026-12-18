@@ -655,12 +655,13 @@
   }
 
   function parseAmountToken(raw) {
-    const s = removeVietnameseTones(raw).replace(/[,\s._]/g, '');
-    const trMatch = /^(\d+(?:\.\d+)?)tr/.exec(s);
-    if (trMatch) return Math.round(parseFloat(trMatch[1]) * 1000000);
-    const kMatch = /^(\d+(?:\.\d+)?)k/.exec(s);
-    if (kMatch) return Math.round(parseFloat(kMatch[1]) * 1000);
-    const numMatch = /(\d+)/.exec(s);
+    const s = removeVietnameseTones(raw).replace(/\s+/g, '');
+    const trMatch = /^(\d+(?:[.,]\d+)?)tr/.exec(s);
+    if (trMatch) return Math.round(parseFloat(trMatch[1].replace(',', '.')) * 1000000);
+    const kMatch = /^(\d+(?:[.,]\d+)?)k/.exec(s);
+    if (kMatch) return Math.round(parseFloat(kMatch[1].replace(',', '.')) * 1000);
+    const plain = s.replace(/[.,_]/g, '');
+    const numMatch = /(\d+)/.exec(plain);
     if (!numMatch) return 0;
     const n = parseInt(numMatch[1], 10);
     return n > 0 && n < 1000 ? n * 1000 : n;

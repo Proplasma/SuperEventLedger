@@ -840,15 +840,7 @@
       });
 
       function parseAmount(raw) {
-        const s = window.LedgerStore.removeVietnameseTones(raw).replace(/[,\s._]/g, '');
-        const trM = /^(\d+(?:\.\d+)?)tr/.exec(s);
-        if (trM) return Math.round(parseFloat(trM[1]) * 1000000);
-        const kM = /^(\d+(?:\.\d+)?)k/.exec(s);
-        if (kM) return Math.round(parseFloat(kM[1]) * 1000);
-        const nM = /(\d+)/.exec(s);
-        if (!nM) return 0;
-        const n = parseInt(nM[1], 10);
-        return n > 0 && n < 1000 ? n * 1000 : n;
+        return window.LedgerStore.parseAmountToken(raw);
       }
 
       // Supports BOTH double-space ("  ") AND pipe ("|")!
