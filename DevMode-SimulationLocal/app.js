@@ -361,11 +361,14 @@
     if (relations.includes(currentRel)) relSelect.value = currentRel;
 
     const q = Store.removeVietnameseTones(document.getElementById('charSearch').value);
+    const inviteFilter = document.getElementById('charFilterInvite').value;
     const sortBy = document.getElementById('charSortBy').value;
 
     const filtered = chars
       .filter((c) => {
         if (relSelect.value !== 'ALL' && c.relation !== relSelect.value) return false;
+        if (inviteFilter === 'INVITE_BACK' && !(c.totalMeToThey > 0 && c.totalTheyToMe === 0)) return false;
+        if (inviteFilter === 'OWE_THEM' && !(c.diff > 0)) return false;
         if (q) {
           const hay = Store.removeVietnameseTones(`${c.id} ${c.name} ${c.relation} ${c.alias}`);
           if (!hay.includes(q)) return false;
@@ -877,9 +880,29 @@
     });
 
     // Characters filters
-    ['charSearch', 'charFilterRelation', 'charSortBy'].forEach((id) => {
+    ['charSearch', 'charFilterRelation', 'charFilterInvite', 'charSortBy'].forEach((id) => {
       document.getElementById(id).addEventListener('input', renderCharacters);
       document.getElementById(id).addEventListener('change', renderCharacters);
+    });
+
+    document.getElementById('btnCopyInviteList').addEventListener('click', async () => {
+      const chars = Store.getComputedCharacters();
+      const relVal = document.getElementById('charFilterRelation').value;
+      const inviteVal = document.getElementById('charFilterInvite').value;
+      const q = Store.removeVietnameseTones(document.getElementById('charSearch').value);
+      const list = chars.filter((c) => {
+        if (relVal !== 'ALL' && c.relation !== relVal) return false;
+        if (inviteVal === 'INVITE_BACK' && !(c.totalMeToThey > 0 && c.totalTheyToMe === 0)) return false;
+        if (inviteVal === 'OWE_THEM' && !(c.diff > 0)) return false;
+        if (q && !Store.removeVietnameseTones(`${c.id} ${c.name} ${c.relation} ${c.alias}`).includes(q)) return false;
+        return true;
+      });
+      if (list.length === 0) return showToast('Không có nhân vật nào trong danh sách đang lọc.', true);
+      const text = list
+        .map((c, i) => `${i + 1}. ${c.name} (${c.relation}${c.alias ? ' - ' + c.alias : ''}) | Đã đi: ${formatVND(c.totalMeToThey)} | Họ đi: ${formatVND(c.totalTheyToMe)}`)
+        .join('\n');
+      const ok = await copyToClipboard(text);
+      showToast(ok ? `Đã copy danh sách ${list.length} người vào clipboard!` : 'Không thể tự copy.', !ok);
     });
 
     // Table delegated actions

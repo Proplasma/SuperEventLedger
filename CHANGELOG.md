@@ -2,6 +2,12 @@
 
 Tất cả các thay đổi đáng chú ý của dự án **SuperEventLedger** được ghi nhận tại đây.
 
+## [0.7.0] - 2026-12-18
+### Added
+- **Live Demo GitHub Pages & Open-Source Ready** (`FR-020`): Thêm `.github/workflows/pages.yml` tự động deploy `DevMode-SimulationLocal` lên GitHub Pages, `CONTRIBUTING.md`, và `.github/ISSUE_TEMPLATE/` (`bug_report.md`, `feature_request.md`).
+- **Lọc danh sách "Mời cỗ ngược lại"** (`FR-021`): Bổ sung bộ lọc `Mời cỗ ngược lại (Mình đã đi, họ chưa đi)` / `Cần đáp lễ` và nút `Copy danh sách` trong tab `Nhân Vật` (`ledger.html`, `app.js`).
+- **In Biên bản Tổng kết Bàn tiệc (PDF)** (`FR-022`): Thêm nút `In Biên Bản (PDF)` trong `reception.html` xuất trang in sạch đẹp gồm tổng hợp theo nhóm, bảng kê chi tiết và phần ký xác nhận.
+
 ## [0.6.5] - 2026-12-18
 ### Added
 - Trang trung gian **Chọn chế độ làm việc** (`DevMode-SimulationLocal/index.html`) hiển thị 3 thẻ chế độ kèm thống kê trực tiếp:

@@ -239,6 +239,11 @@
             <select id="charFilterRelation">
               <option value="ALL">Tất cả quan hệ</option>
             </select>
+            <select id="charFilterInvite">
+              <option value="ALL">Tất cả trạng thái</option>
+              <option value="INVITE_BACK">Mời cỗ ngược lại (Mình đã đi, họ chưa đi)</option>
+              <option value="OWE_THEM">Cần đáp lễ (Họ đi nhiều hơn)</option>
+            </select>
             <select id="charSortBy">
               <option value="recent">Mới cập nhật</option>
               <option value="diff_desc">Cần đi lại nhiều nhất</option>
@@ -246,7 +251,7 @@
               <option value="name_asc">Tên A → Z</option>
             </select>
           </div>
-          <span class="hint-text">Click vào một dòng để mở hồ sơ chi tiết</span>
+          <button id="btnCopyInviteList" type="button" class="btn btn-secondary btn-sm">Copy danh sách</button>
         </div>
 
         <div class="table-wrap">

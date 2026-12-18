@@ -108,6 +108,7 @@
         <a href="index.html" class="btn btn-ghost btn-sm" style="text-decoration:none;">← Chế độ</a>
         <a href="ledger.html" class="btn btn-secondary btn-sm" style="text-decoration:none;">Sổ Chính</a>
         <button id="btnDownloadLastVideo" type="button" class="btn btn-secondary btn-sm hidden">Tải Video (.webm)</button>
+        <button id="btnPrintSummary" type="button" class="btn btn-secondary btn-sm">In Biên Bản (PDF)</button>
         <button id="btnExportZip" type="button" class="btn btn-secondary btn-sm">Tải gói Bằng chứng (.zip)</button>
         <button id="btnCopyRecText" type="button" class="btn btn-secondary btn-sm">Copy Text</button>
         <button id="btnExportReception" type="button" class="btn btn-secondary btn-sm">Xuất JSON</button>
@@ -1350,6 +1351,87 @@
         a.download = `SoTiepKhach-300-${new Date().toISOString().slice(0, 10)}.json`;
         a.click();
         URL.revokeObjectURL(url);
+      });
+
+      document.getElementById('btnPrintSummary').addEventListener('click', async () => {
+        const list = (await getAllItems()).slice().reverse();
+        if (list.length === 0) return toast('Chưa có dữ liệu để in biên bản.', true);
+
+        let totalMoney = 0;
+        let doneCount = 0;
+        let pendingCount = 0;
+        let unmatchedCount = 0;
+        const relMap = new Map();
+
+        list.forEach((x) => {
+          if (x.pendingAmount) pendingCount += 1;
+          else {
+            doneCount += 1;
+            totalMoney += Number(x.amount) || 0;
+          }
+          if (!x.checkedIn && !x.pendingAmount) unmatchedCount += 1;
+          const rel = x.relation || 'Khác';
+          if (!relMap.has(rel)) relMap.set(rel, { count: 0, sum: 0 });
+          const r = relMap.get(rel);
+          r.count += 1;
+          if (!x.pendingAmount) r.sum += Number(x.amount) || 0;
+        });
+
+        const relRows = Array.from(relMap.entries())
+          .map(([rel, d]) => `<tr><td>${rel}</td><td style="text-align:center;">${d.count}</td><td style="text-align:right;font-family:monospace;">${d.sum.toLocaleString('vi-VN')} ₫</td></tr>`)
+          .join('');
+
+        const detailRows = list
+          .map((x, idx) => `
+            <tr>
+              <td style="text-align:center;">${idx + 1}</td>
+              <td>${new Date(x.timestamp).toLocaleTimeString('vi-VN')}${x.videoOffsetLabel ? ' (Vid ' + x.videoOffsetLabel + ')' : ''}</td>
+              <td><strong>${x.name}</strong>${x.alias ? ' (' + x.alias + ')' : ''}</td>
+              <td>${x.relation}</td>
+              <td style="text-align:center;">${x.checkedIn || x.pendingAmount ? 'Đã ghi' : 'Chưa ghi'}</td>
+              <td style="text-align:right;font-family:monospace;">${x.pendingAmount ? 'Chờ kiểm' : Number(x.amount).toLocaleString('vi-VN') + ' ₫'}</td>
+              <td>${x.note || ''}</td>
+            </tr>`)
+          .join('');
+
+        const win = window.open('', '_blank', 'width=960,height=800');
+        if (!win) return toast('Trình duyệt đã chặn popup in. Hãy cho phép popup cho trang này.', true);
+        win.document.write(`<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8" /><title>Biên Bản Tổng Kết Bàn Tiếp Khách</title>
+          <style>
+            body { font-family: "Segoe UI", Arial, sans-serif; color: #111; margin: 28px; font-size: 13px; }
+            h1 { margin: 0 0 4px; font-size: 18px; text-align: center; text-transform: uppercase; }
+            .sub { text-align: center; color: #555; margin-bottom: 18px; font-size: 12px; }
+            .kpi { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 18px; }
+            .kpi div { border: 1px solid #ccc; padding: 8px 10px; border-radius: 4px; }
+            .kpi small { display: block; color: #666; font-size: 11px; }
+            .kpi strong { font-size: 15px; }
+            h2 { font-size: 14px; margin: 16px 0 6px; }
+            table { width: 100%; border-collapse: collapse; margin-bottom: 14px; }
+            th, td { border: 1px solid #ccc; padding: 6px 8px; text-align: left; }
+            th { background: #f3f4f6; font-size: 12px; }
+            .signs { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-top: 32px; text-align: center; }
+            .signs p { margin: 0 0 56px; font-weight: 600; }
+            @media print { body { margin: 12px; } }
+          </style></head><body>
+          <h1>Biên Bản Tổng Kết Bàn Tiếp Nhận &amp; Kiểm Phong Bì</h1>
+          <div class="sub">Ngày lập: ${new Date().toLocaleString('vi-VN')} · Xuất từ SuperEventLedger</div>
+          <div class="kpi">
+            <div><small>Tổng số phong bì</small><strong>${list.length}</strong></div>
+            <div><small>Tổng tiền đã kiểm</small><strong>${totalMoney.toLocaleString('vi-VN')} ₫</strong></div>
+            <div><small>Đã kiểm / Chờ kiểm</small><strong>${doneCount} / ${pendingCount}</strong></div>
+            <div><small>Chưa ghi tiếp nhận</small><strong>${unmatchedCount}</strong></div>
+          </div>
+          <h2>1. Tổng hợp theo Nhóm Quan Hệ</h2>
+          <table><thead><tr><th>Nhóm quan hệ</th><th style="text-align:center;">Số lượng</th><th style="text-align:right;">Tổng tiền đã kiểm</th></tr></thead><tbody>${relRows}</tbody></table>
+          <h2>2. Bảng kê chi tiết (${list.length} lượt)</h2>
+          <table><thead><tr><th style="text-align:center;">STT</th><th>Thời gian / Mốc Video</th><th>Khách</th><th>Quan hệ</th><th style="text-align:center;">Tiếp nhận</th><th style="text-align:right;">Số tiền</th><th>Ghi chú</th></tr></thead><tbody>${detailRows}</tbody></table>
+          <div class="signs">
+            <div><p>Người kiểm tiền</p><span>(Ký, ghi rõ họ tên)</span></div>
+            <div><p>Đại diện gia đình / Chủ tiệc</p><span>(Ký, ghi rõ họ tên)</span></div>
+          </div>
+          <script>window.onload = function () { setTimeout(function () { window.print(); }, 250); };<\/script>
+          </body></html>`);
+        win.document.close();
       });
 
       // Export full Evidence Bundle (.zip): danh-sach.txt + danh-sach.json + photos + video

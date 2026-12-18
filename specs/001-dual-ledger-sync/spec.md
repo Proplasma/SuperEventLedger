@@ -116,6 +116,9 @@ Khi phát sinh bất kỳ lỗi nào ở bản Web hoặc bản Google Sheet, ng
 - **FR-017**: Module Sổ Tiếp Khách (`reception.html`) MUST hỗ trợ xuất trọn bộ gói Bằng chứng dạng `.zip` (gồm danh sách `.txt`/`.json`, toàn bộ ảnh phong bì đặt tên theo `STT_TenKhach_SoTien.jpg`, và video giám sát `.webm` nếu có) để sao lưu lên Google Drive hoặc ổ cứng.
 - **FR-018**: Tab `Tìm Kiếm Nhanh` MUST hỗ trợ chế độ **Tìm kiếm đa tác nhân** cho phép lọc đồng thời theo `Tên / Biệt danh`, `Quan hệ` và `Số tiền` (hỗ trợ khớp chính xác `300k`, so sánh `>=500k` và khoảng `200k-500k`).
 - **FR-019**: Trang khởi đầu (`index.html`) MUST đóng vai trò trang trung gian chọn 3 chế độ làm việc (`Sổ Chính`, `Bàn Tiếp Nhận (Chưa bóc)`, `Kiểm Tiền & Video Giám Sát`) kèm số liệu tóm tắt trực tiếp và nút quay lại chọn chế độ trên các trang con.
+- **FR-020**: Dự án MUST cung cấp bản Live Demo tĩnh sẵn sàng triển khai qua GitHub Pages (chỉ dùng dữ liệu mẫu mặc định, tách biệt hoàn toàn dữ liệu cá nhân) kèm `CONTRIBUTING.md` và Issue Templates cho cộng đồng.
+- **FR-021**: Tab `Nhân Vật` MUST hỗ trợ bộ lọc nhanh **Mời cỗ ngược lại** (lọc các nhân vật mình từng đi họ nhưng chưa có lượt họ đi lại mình) kèm nút xuất/copy danh sách mời theo nhóm quan hệ.
+- **FR-022**: Module Sổ Tiếp Khách & Kiểm Tiền (`reception.html`) MUST hỗ trợ xuất **Biên bản Tổng kết Bàn tiệc** dạng trang in / lưu PDF sạch đẹp (gồm tổng số phong bì, tổng tiền thu theo nhóm, số lượng chờ kiểm/chưa khớp tiếp nhận, và phần ký xác nhận).
 
 ### Key Entities
 
