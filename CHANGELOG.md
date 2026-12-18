@@ -2,6 +2,13 @@
 
 Tất cả các thay đổi đáng chú ý của dự án **SuperEventLedger** được ghi nhận tại đây.
 
+## [0.5.3] - 2026-12-18
+### Added
+- Nâng cấp `DevMode-SimulationLocal/reception.html` thành chế độ **Chụp & Ghi Siêu Tốc (300+ Phong Bì)**:
+  - **Live Camera Viewfinder** (`getUserMedia`) hỗ trợ cả Webcam Laptop lẫn Camera sau/trước Điện thoại, kèm fallback chọn file ảnh.
+  - **Nhập chuỗi 1 dòng + Enter**: Gõ `Tên | Số tiền | Ghi chú` (vd: `Đô | 300k | bạn đại học`) và nhấn `Enter` để tự động chụp khung hình, đóng dấu Time-mark + Tên + Số tiền lên ảnh và focus sẵn sang phong bì tiếp theo.
+  - Chuyển kho lưu trữ ảnh bàn tiệc từ `localStorage` sang **IndexedDB** (`SuperEventLedger_ReceptionDB`) để lưu thoải mái 300–1000+ ảnh mà không lo tràn giới hạn 5MB.
+
 ## [0.5.2] - 2026-12-18
 ### Added
 - Tính năng **Xuất / Nhập Text Nhanh** (`Tên | Số tiền | Sự kiện`, hỗ trợ `100k`, `1tr`, tự nhận diện dịp & chiều đi/nhận) với 1 chạm tự copy vào Clipboard điện thoại/máy tính (`Copy Text` & `Nhập Text` ở tab `Lịch Sử` và menu `Dữ liệu`).
